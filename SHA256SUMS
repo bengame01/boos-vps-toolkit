@@ -24,3 +24,4 @@ a63174d6f666fc01bb2b3f875c42d003445ae9cdef871e4b268eadc0c374d96b  ./vendor/netwo
 b77558f073a7ad5405d9be154bf3b67cfab901e6b01fb384f63702cfac9d4aad  ./vendor/network-optimizer/SHA256SUMS
 5b00ad811b77470d27e10d138684c07a11ac8a39d5df6f578b492dbda8e55e67  ./vendor/network-optimizer/install.sh
 d72518b22fe79a760a910c07a1bb0282e79d7df482bb2775757217dc7555f420  ./vendor/ssh/install.sh
+efb8a44272e3e3c09763b964a0b8f0dc2de18ed24cdac5d3a611df493655b5e4  ./.github/workflows/boos-release-check.yml
