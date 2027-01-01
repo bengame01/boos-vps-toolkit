@@ -2,13 +2,13 @@
 # explicit opt-in only; no Socat/DDNS/SSH/firewall configuration changes
 set -euo pipefail
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/sbin:/usr/local/bin
-mode=${1:---dry-run}
+mode=${1:---stable}
 [[ $# -le 1 ]] || exit 2
 case "$mode" in
  --dry-run)
    here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
    if [[ -f "$here/toolkit-menu" ]]; then bash "$here/toolkit-menu" --dry-run; fi
-   echo '未安裝任何檔案。正式測試安裝須明確使用 --install。'; exit 0;;
+   echo '唯讀檢查完成，未安裝任何檔案。'; exit 0;;
  --install|--migrate|--stable) ;;
  *) echo 'Usage: bash install.sh --dry-run|--install|--migrate|--stable'; exit 2;;
 esac
@@ -26,6 +26,7 @@ for p in /opt /usr /usr/local /usr/local/bin /etc /etc/profile.d; do
   perms=$(stat -c %a "$p"); (( (8#$perms & 8#022) == 0 )) || exit 3
 done
 if [[ $mode != --migrate ]]; then
+
 for p in /opt/boos-vps-toolkit /usr/local/bin/boos-toolkit /etc/profile.d/boos-toolkit.sh; do
   if [[ -e $p || -L $p ]]; then echo "已有路徑：$p，拒絕覆蓋；已安裝請用 boos upgrade"; exit 3; fi
 done
@@ -44,8 +45,7 @@ if ((${#pkgs[@]})); then
 fi
 stage=$(mktemp -d /opt/.boos-toolkit-stage.XXXXXXXX)
 trap 'rm -rf -- "$stage"' EXIT
-channel=develop
-[[ $mode != --stable ]] || channel=main
+channel=main
 GIT_TERMINAL_PROMPT=0 git -c core.hooksPath=/dev/null clone --branch "$channel" --single-branch https://github.com/bengame01/boos-vps-toolkit.git "$stage/repo"
 cd "$stage/repo"
 [[ $(cat CHANNEL) == "$channel" ]] || exit 3
@@ -57,6 +57,5 @@ if [[ $mode == --migrate ]]; then
 else
   python3 -B lib/install-local.py "$stage/repo"
 fi
-echo 'BOOS Toolkit 安裝完成（正式候選測試版）。未安裝或修改 Socat、DDNS、SSH、服務或防火牆。'
-echo '本次 SSH：/usr/local/bin/boos-toolkit；新 Bash login SSH：boos'
-echo '如當前 shell 已有預覽函數，請用 boos-toolkit 或重新登入。'
+echo 'BOOS VPS Toolkit Extreme v1.0.0 安裝完成。未修改原有 Socat、DDNS、SSH、服務或防火牆。'
+echo '安裝完成，重新登入 SSH 後輸入 boos 即可使用。'
