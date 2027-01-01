@@ -6,6 +6,7 @@ source <(sed -n '/^manage_action(){/,/^if \[\[ \${1:-} == --installed \]\]; then
 BUNDLE=fixture; MANAGE=1; INSTALLED=1; SOCAT=fixture; DDNS=fixture
 calls=()
 module_open(){ calls+=("open:$2"); }
+ssh_root_menu(){ calls+=("open:ssh"); }
 bbr_menu(){ calls+=("MUTATION:bbr");return 99; }
 network_probe(){ calls+=("NETWORK:probe");return 99; }
 service_menu(){ calls+=("MUTATION:service");return 99; }
@@ -15,12 +16,16 @@ action 02
 [[ "${calls[*]}" == open:socat ]] || exit 1
 echo 'PASS Socat selected'
 calls=()
-for i in 01 03 04 05 06 07 08 09 10 11 12 15 16 17 18; do
+action 01
+[[ "${calls[*]}" == open:ssh ]] || exit 1
+echo 'PASS SSH menu selected'
+calls=()
+for i in 03 04 05 06 07 08 09 10 11 12 15 16 17 18; do
  action "$i" >/dev/null
  [[ ${#calls[@]} == 0 ]] || exit 1
  echo "PASS $i read-only even in manage mode"
 done
-for mod in ssh ddns; do
+for mod in ddns; do
  if manage_action "$mod" >/dev/null;then exit 1;fi
  [[ ${#calls[@]} == 0 ]] || exit 1
  echo "PASS $mod direct manage blocked"
@@ -35,4 +40,6 @@ for tuple in 'debian 11 AMD64' 'ubuntu 20.04 ARM64' 'alpine 3.21 AMD64' 'debian 
  if supported_platform "$os" "$ver" "$arch";then exit 1;fi
 done
 echo 'PASS unsupported systems are blocked'
-echo 'STABLE TOTAL 20'
+if manage_action ssh ubuntu >/dev/null;then exit 1;fi
+echo 'PASS SSH direct mutation args blocked'
+echo 'SCOPE TOTAL 20'

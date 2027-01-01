@@ -1,4 +1,13 @@
-# BOOS VPS Toolkit Extreme v1.0.0 — 正式核心版
+# BOOS VPS Toolkit Extreme v1.0.1 — 正式核心版
+
+## SSH Root（01）
+獨立 BOOS SSH Root v1.0.0 已由用戶確認 AWS Lightsail Debian 13 登入成功。整合版採用不同、較保守的實作；實際 Oracle/AWS 整合測試仍未獨立完成，請先在測試機使用。
+
+01 SSH Root：在 root 互動管理模式中，自動盤點 admin / ubuntu 公鑰，只提供無額外限制、OpenSSH 可驗證的公鑰指紋選擇，**不複製全部公鑰、不讀取私鑰、不新增密碼**。已有 root 設定不覆蓋；遇到非標準路徑、權限、符號連結、自訂認證或存在未核實舊 key 時拒絕改動。Root 公鑰登入已啟用時只新增一把已選 key，不 reload；如 Root 登入原本為 no 且沒有未知舊 key，嘗試建立獨立 drop-in，驗證 sshd 生效設定後 reload（不 restart）。原主 sshd_config、來源帳號、防火牆及 SSH port 不修改。
+
+明確選擇並確認後，先保存 root-only 交易快照，再安排 5 分鐘 systemd transient timer，然後才寫入。失敗嘗試自動還原。需保留原 SSH 及雲端 Console，從另一條直接 root SSH 連線進入 01→2 確認；確認不代表機器能識別實際使用的私鑰。超時嘗試回滾，不覆蓋其他管理員後續修改。01→3 手動回滾最後一筆交易。已有確認交易需先回滾才可追加第二筆（本版只保留單筆記錄）。備份位置 /var/lib/boos-toolkit-ssh-root。重啟主機可能中斷 transient timer；真正 sshd/systemd reload、雲端實際登入及受限 Match/Include 配置尚未實機驗收。
+
+## 安裝及更新
 
 正式發布通道：main。支援的目標平台為 Debian 12+ / Ubuntu 22.04+、AMD64 / ARM64。已通過本機隔離測試；雲端 VPS 全平台與所有工具並未實機驗收。首次操作建議保留 Console 及快照。
 
@@ -33,7 +42,7 @@ boos
 
 | 編號 | 功能 | 模式 |
 |---|---|---|
-| 01 | SSH / ROOT | 唯讀帳號及狀態 |
+| 01 | SSH / ROOT | 明確確認後選擇單把公鑰、限時及手動回滾 |
 | 02 | Socat 中轉管理 | 按需安裝、原選單 |
 | 03 | DDNS | 唯讀狀態，不安裝 dev.2；原有獨立 DDNS 不受影響 |
 | 04–06 | BBR/fq、IPv4/IPv6、測速工具 | 唯讀 |
@@ -41,4 +50,4 @@ boos
 | 13–14 | Toolkit 版本回滾、更新 | 管理 Toolkit 自身 |
 | 15–18 | 新機規劃、安全檢查、Node Encryption、Network Optimizer | 唯讀 |
 
-其他開發中模組的管理與變更操作不會由正式核心選單執行。未宣稱所有 VPS 實機驗收；不主動部署任何 VPS、不自動配置 SSH、DNS、防火牆、節點或網絡優化。
+除 01、02 及 Toolkit 自身外，其他開發中模組的管理與變更操作不會由正式核心選單執行。未宣稱所有 VPS 實機驗收；不主動部署任何 VPS、不在啟動或升級時自動配置 SSH、DNS、防火牆、節點或網絡優化。
