@@ -61,7 +61,7 @@ class Checks(unittest.TestCase):
   self.git("add",".");self.git("commit","-qm","base");old=self.git("rev-parse","HEAD")
   cache=self.repo/".git"/"boos-test-cache";cache.mkdir()
   base=cache/"base";base.mkdir()
-  with patch.object(u,"BASE",self.repo):
+  with patch.object(u,"BASE",self.repo),patch.object(u,"BRANCH","main"):
    u.archive(old,base);u.verify(base)
    (self.repo/"VERSION").write_text("1.0.1\n");manifest(self.repo)
    self.git("add",".");self.git("commit","-qm","next");new=self.git("rev-parse","HEAD")

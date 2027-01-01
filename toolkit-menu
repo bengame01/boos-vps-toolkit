@@ -65,15 +65,15 @@ source_info(){
   case "$1" in
     socat) echo '來源：bengame01/bens-airport-socat-manager main · v1.2.1'; echo '原指令：/usr/local/bin/boos socat；純列表：/usr/local/bin/boos socat --list'; echo '保留原入口及固定編號；啟動原互動菜單可能自動升級。';;
     ddns) echo '來源：bengame01/boos-ddns-manager develop · v1.0.0-dev.2；main 無安裝器'; echo '原指令：/usr/local/bin/boos-ddns；開啟原菜單可能自動升級。保留舊 DDNS。';;
-    ssh) echo '來源：bengame01/boos-ssh-root main · v1.0.0'; echo '原安裝器可能將全部來源帳號公鑰加入 root 並 reload SSH；正式核心版不執行。';;
+    ssh) echo '來源：bengame01/boos-ssh-root main · v1.0.0'; echo '開發中的 SSH Root 管理只選取一個已核實公鑰；明確唯讀模式不執行。';;
   esac
 }
 menu(){
   printf '\nBOOS VPS Toolkit Extreme v%s | %s\n' "$VERSION" "$([[ $MANAGE == 1 ]] && echo MANAGE || echo DRY-RUN)"
   platform
-  if [[ $MANAGE == 1 ]]; then echo '02：未安裝且無舊設定時，揀選即開始安裝。'; fi
+  if [[ $MANAGE == 1 ]]; then echo '01 公鑰管理需選取及確認；02 未安裝且無舊設定時揀選即安裝。'; fi
   cat <<'MENU'
-01 SSH 登入及 ROOT（唯讀）
+01 SSH 登入及 ROOT 管理
 02 BOOS Socat 中轉管理
 03 BOOS DDNS 自動更新（唯讀）
 04 BBR + FQ 網絡優化（唯讀）
@@ -94,16 +94,21 @@ menu(){
 00 退出
 MENU
 }
+ssh_root_menu(){ /usr/bin/python3 -B "$BUNDLE/lib/ssh-root.py"; }
 manage_action(){
   local module=$1
   shift
-  [[ $module == socat ]] || { echo '正式核心版：此項只提供唯讀診斷。'; return 2; }
-  module_open "$BUNDLE" "$module" "$@"
+  case "$module" in
+    socat) module_open "$BUNDLE" "$module" "$@";;
+    ssh) (($#==0)) || return 2; ssh_root_menu;;
+    *) echo '此項只提供唯讀診斷。'; return 2;;
+  esac
 }
 action(){
   local op
   if [[ $MANAGE == 1 ]]; then
     case "$1" in
+      01|1|ssh) manage_action ssh; return $?;;
       02|2|socat) manage_action socat; return $?;;
       13|backup) if [[ $INSTALLED == 1 ]]; then echo "1. 回滾 Toolkit 版本（不改其他配置）  0. 返回"; read -r -p "選項：" op || return 2; if [[ $op == 1 ]]; then /bin/bash /opt/boos-vps-toolkit/boos --installed rollback; fi; return $?; fi;;
     esac
@@ -157,7 +162,7 @@ action(){
       bridge_file_sha "$BUNDLE/vendor/audit.sh" 5fd792600c202e4cbc4d8abf25d9884d0e8e8e9dfc24ecf1f4828cf21a34a9a2 || return 3
       bash "$BUNDLE/vendor/audit.sh" --passive;;
     --version) echo "$VERSION";;
-    -h|--help) echo '用法：bash boos [ssh|socat|ddns|bbr|ip|speed|cfpilot|anti-cc|tailscale|tunnel|komari|firewall|backup|update|init|audit|node-encryption|network-optimizer|--dry-run|--version]'; echo 'rollback 為 Toolkit 版本回滾；只有經安裝嘅 root 互動管理模式開放 Socat；其餘為唯讀，另有 network-assessment、full-audit。';;
+    -h|--help) echo '用法：bash boos [ssh|socat|ddns|bbr|ip|speed|cfpilot|anti-cc|tailscale|tunnel|komari|firewall|backup|update|init|audit|node-encryption|network-optimizer|--dry-run|--version]'; echo 'rollback 為 Toolkit 版本回滾；只有經安裝嘅 root 互動管理模式開放 SSH 公鑰管理及 Socat；其餘為唯讀，另有 network-assessment、full-audit。';;
     *) echo '未知選項或不允許嘅參數；請重新輸入。' >&2; return 2;;
   esac
 }
@@ -166,8 +171,8 @@ if [[ ${1:-} == --installed ]]; then
   INSTALLED=1
   if [[ $EUID == 0 && -t 0 && -t 1 ]] && host_supported; then
     MANAGE=1
-    echo '正式核心版：Socat 按需安裝及管理；Toolkit 更新／回滾；其他功能保持唯讀。'
-    case "${1:-}" in socat) tool=$1; shift; manage_action "$tool" "$@"; exit $?;; esac
+    echo '開發候選版：SSH 公鑰管理及 Socat；Toolkit 更新／回滾；其他功能保持唯讀。'
+    case "${1:-}" in socat|ssh) tool=$1; shift; manage_action "$tool" "$@"; exit $?;; esac
   fi
 fi
 if [[ ${1:-} == --manage ]]; then

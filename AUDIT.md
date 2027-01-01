@@ -63,3 +63,6 @@ Socat/DDNS 按需安裝確認更改為只接受大寫 YES。其他輸入、前�
 
 # v1.0.0 正式核心版 · 2027-01-01
 用戶明確批准正式核心版及 main，未驗收項目繼續唯讀。保留最新 develop 第 17/18 項及 workflow，正式通道只接受 stable version/main。支持已核實 dev.4/RC1–RC5 基底原子遷移，與 pre-rc1 備份分離。正式選單只有 Socat 按需管理、Toolkit 更新/回滾；SSH/DDNS/BBR/測速/服務重啟等尚未實機驗收操作均不由正式核心選單執行。未知或不符平台只讀。121 項隔離檢查通過（37+19+14+12+20+19）。未主動部署任何 VPS；AWS/Oracle/ARM64 實機仍未獨立驗收。
+
+# v1.0.1-dev.1 SSH Root · 2027-01-01
+由正式 v1.0.0 main 的 32be361076fadf5b7dc5a9c3cedeb17aebe1be2c 衍生。新增第 01 項單一公鑰管理、root-only 備份、限時 systemd 回滾設計、新 SSH 連線人工確認及保守拒絕規則。未改動原有 SSH installer 或 Socat/DDNS；本分支 install.sh 僅 Dry Run，不部署。135 項隔離檢查通過（37+19+14+12+20+33），新增 14 個 SSH fixture 測試，實際 ssh-keygen 驗證合成測試公鑰；sshd、systemd、reload 及交易執行在暫存目錄使用 mock，未在實際 VPS 驗收。真實登入、transient timer/reboot、Match/Include 特殊配置仍待專用測試機驗收。保留 main/develop 不變。
