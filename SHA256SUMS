@@ -8,13 +8,16 @@ fc0ccdce5923c622f069ec3ea075d4351d45a9478ee34163322d8fc4c11c38ac  ./lib/ddns-lau
 04980e29c7e5615ceb36ee280ad69e9b7a572a352e13084adf54a80618b18251  ./lib/install-local.py
 207d16509ba500febc25104d13cc0371c4e01a7c3ae97a35c53cfcce5ce0fb7c  ./lib/module-install.sh
 599dac14c95759075c621f5010b0a92a34c097eab07d5565f6ca62373745bba8  ./lib/socat-launcher.reference
+30c0f0e1d827dff3957187601be7859cac7b5d55a205827abdf61a7e577ceac5  ./modules/anti-cc/LAB02.md
 018cb2d18c801c80aa8dccdae7a997f35d385f144959305e6605641c4b571933  ./modules/anti-cc/README.md
+9c08f6e7c28dfb10752b779ed514165fd8882e3358c2ba3131df0fc897f67aa8  ./modules/anti-cc/lab02.py
 0c4f61fe8d44e525ec08683c6283a2ebf6f8bde4f7fd730a90c05ba34f5e2ad3  ./modules/anti-cc/manager.py
 449c43add018d03076d71073ebb15f370d0bfbfbb7a2adf4fe8c9f0fafc861fd  ./preview.sh
 28019c13c63ea6e963c047992d2647e98e41093925ce0e324274711c23848e3a  ./tests/bridge-check.sh
 e8a96d6321b375dff9313b4c72d172d3e97a043ab053ea47921d65bdb8cb68cd  ./tests/check.sh
 988cb00874fbc8995536e16f13d6f61ef738f0e126b13cc8453d01d82f453edb  ./tests/module-check.sh
 13eb2647ba403cf5fe9d7d5efee5b5acf06171ede65a330ee5fcb57060d04b6a  ./tests/test_anti_cc.py
+a7fad97f20ffad0e468de43d7d4fd1780b77ed00de2bbff619846b67b3aeb8a4  ./tests/test_anti_cc_lab02.py
 130c954d1934f1c12fad35d5405285d7ae22b958e435a202f33d276f2bb7a9dc  ./tests/test_install.py
 31f6378d2f180145ad0a5ec973a7465acf778cbab8225ef1d8284fced747ce19  ./tests/test_updater.py
 2e9bc571ab7791c9a7b8cab01d12f1a7e0fa4c862adf5f2709c3fa8ab5c716e4  ./toolkit-menu
