@@ -1,14 +1,4 @@
-# Source in an interactive Bash shell only. No disk edits, no exported function.
-# Keep any custom existing alias/function untouched.
-if [[ $- != *i* ]]; then
-  echo '請在互動 Bash 使用 source ./preview.sh'
-  return 2
-fi
-if alias boos >/dev/null 2>&1 || declare -F boos >/dev/null; then
-  echo '已有 boos alias/function，拒絕覆蓋。請用 bash ./boos。'
-  return 2
-fi
-_BOOS_PREVIEW_SCRIPT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)/boos"
-boos(){ bash "$_BOOS_PREVIEW_SCRIPT" "$@"; }
-export -n -f boos
-echo '本 SSH session 已啟用唯讀 boos 預覽。取消：unset -f boos; unset _BOOS_PREVIEW_SCRIPT'
+# Deprecated compatibility file required by existing release verifiers.
+# It deliberately never defines, alters or exports boos, and never starts a preview.
+printf '%s\n' '預覽入口已停用。已安裝 Toolkit：重新登入 SSH 後輸入 boos。現有 session 可用 boos-toolkit。'
+return 2 2>/dev/null || exit 2

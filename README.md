@@ -1,6 +1,6 @@
-# BOOS VPS Toolkit Extreme v1.0.0-RC4
+# BOOS VPS Toolkit Extreme v1.0.0-RC5
 
-VERSION: 1.0.0-rc.4 · develop · 正式候選測試版，**未正式發布**。僅供已批准且有 Console / 快照的非生產 VPS。Debian 12+ / Ubuntu 22.04+、AMD64 / ARM64 為目標，非全部實機驗收。支援平台不重複顯示符合目標提示；未符合或無法判定時仍顯示警告。
+VERSION: 1.0.0-rc.5 · develop · 正式候選測試版，**未正式發布**。僅供已批准且有 Console / 快照的非生產 VPS。Debian 12+ / Ubuntu 22.04+、AMD64 / ARM64 為目標，非全部實機驗收。支援平台不重複顯示符合目標提示；未符合或無法判定時仍顯示警告。
 
 ## 新機測試安裝
 以 root 下載安裝器，檢閱後執行：
@@ -10,6 +10,9 @@ bash "$f" --install
 boos-toolkit
 ```
 正常 Bash login SSH 輸入 `boos`；現有 shell 使用 `boos-toolkit`。不覆蓋 /usr/local/bin/boos 或原有 alias/function。不動現有 Socat/DDNS/SSH 服務與設定。安裝器只補欠缺 Git/Python3/curl/CA。
+
+## 預覽入口已停用
+新版不再提供 source preview.sh 形式的臨時 boos 函數，兼容檔案只顯示提示，不建立或修改任何 alias/function。舊 shell 已載入的預覽函數無法由遠端 GitHub 修改；重新登入 SSH 後使用永久 boos。保留明確的唯讀診斷與 Dry Run。
 
 ## dev.4 過渡
 舊 dev.4 updater 不識別 RC 版本。退出所有 Toolkit 視窗並確認測試機快照後，下載上方安裝器，執行 `bash "$f" --migrate`。只有精確原 dev.4 安裝和既有 launcher/profile 符合才透過 Linux 原子交換切換；保留原 checkout（含舊快取）於 /opt/boos-vps-toolkit.pre-rc1。舊 preview checkout 不用遷移，使用新機安裝流程。若交換失敗原入口不受影響。此功能未在真正 root VPS 驗收。
