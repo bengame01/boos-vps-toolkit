@@ -13,7 +13,7 @@ import tempfile
 
 BASE=Path(__file__).resolve().parent
 REMOTE="https://github.com/bengame01/boos-vps-toolkit.git"
-BRANCH="develop"
+BRANCH="feature/anti-cc-dev1"
 MAX_BYTES=20*1024*1024
 VERSION_PATTERN=re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-dev\.([1-9][0-9]*)")
 class UpdateError(Exception): pass
@@ -51,7 +51,11 @@ def verify(path):
     if actual!=expected: raise UpdateError("manifest mismatch")
     for name in ("toolkit-menu","boos","lib/bridge.sh","lib/module-install.sh","preview.sh","install.sh"):
         subprocess.run(["/bin/bash","-n",str(path/name)],check=True,timeout=5,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-    version(path)
+    if version(path) >= (1,0,0,5):
+        module=path/"modules/anti-cc/manager.py"
+        if not module.is_file(): raise UpdateError("ANTI-CC module missing")
+        try: compile(module.read_bytes(),str(module),"exec")
+        except SyntaxError as exc: raise UpdateError("ANTI-CC invalid Python") from exc
 
 def git(*args,timeout=15):
     env=os.environ.copy()
@@ -90,7 +94,7 @@ def cache_root():
     if not (BASE/".git").is_dir() or (BASE/".git").is_symlink(): raise UpdateError("standalone copy; no automatic update")
     if git("remote","get-url","origin")!=REMOTE: raise UpdateError("unexpected origin")
     if git("rev-parse","--show-toplevel")!=str(BASE): raise UpdateError("not repository root")
-    cache=BASE/".git"/"boos-toolkit-cache"
+    cache=BASE/".git"/"boos-toolkit-anti-cc-cache"
     cache.mkdir(mode=0o700,exist_ok=True)
     if cache.is_symlink() or cache.stat().st_uid!=os.geteuid() or cache.stat().st_mode&0o077: raise UpdateError("unsafe cache")
     return cache
