@@ -25,6 +25,14 @@ class Checks(unittest.TestCase):
   manifest(self.repo)
  def tearDown(self):self.t.cleanup()
  def test_verify(self):u.verify(self.repo)
+ def test_feature_requires_module(self):
+  (self.repo/"VERSION").write_text("1.0.0-dev.5\n");manifest(self.repo)
+  with self.assertRaises(u.UpdateError):u.verify(self.repo)
+ def test_feature_checks_module_syntax(self):
+  (self.repo/"VERSION").write_text("1.0.0-dev.5\n")
+  p=self.repo/"modules/anti-cc/manager.py";p.parent.mkdir(parents=True);p.write_text("def broken(\n");manifest(self.repo)
+  with self.assertRaises(u.UpdateError):u.verify(self.repo)
+  p.write_text("print(1)\n");manifest(self.repo);u.verify(self.repo)
  def test_bad_hash(self):
   (self.repo/"boos").write_text("changed")
   with self.assertRaises(u.UpdateError):u.verify(self.repo)
