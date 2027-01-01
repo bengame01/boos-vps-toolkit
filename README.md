@@ -1,18 +1,29 @@
-# BOOS VPS Toolkit Extreme v1.0.0-dev.4
-開發分支 develop · 公開 GitHub · 只供已批准非生產測試 VPS；未完成正式驗收。
+# BOOS VPS Toolkit Extreme v1.0.0-dev.5 — ANTI-CC feature preview
+**BOOS ANTI-CC v1.0.0-dev.1** · 獨立 feature/anti-cc-dev1 · 不部署正式 VPS。
 
-## 一鍵安裝
-Debian 12+ / Ubuntu 22.04+，AMD64/ARM64，root shell；請先備份並確認測試機身份。下載後檢閱安裝器：
+本分支基於 develop dev.4；版本與更新快取獨立。禁止 install.sh --install，
+新功能只供本機／已批准的隔離測試環境預覽，不會更新正式 main 或 develop。
+其他原工具的管理功能保持原樣，請不要在本次測試啟動它們。
+
+## 取得及唯讀測試
 ```bash
-f=$(mktemp) && wget -O "$f" https://raw.githubusercontent.com/bengame01/boos-vps-toolkit/develop/install.sh
-# 檢閱下載的安裝腳本，再執行：
-bash "$f" --install
+git clone --branch feature/anti-cc-dev1 --single-branch https://github.com/bengame01/boos-vps-toolkit.git
+cd boos-vps-toolkit
+sha256sum -c SHA256SUMS
+bash ./boos --no-auto-update anti-cc
+python3 -B modules/anti-cc/manager.py dry-run
+python3 -B tests/test_anti_cc.py
 ```
-安裝器只補齊缺少的 Git / Python3 / curl / CA 憑證，不做系統全量升級。只建立 /opt/boos-vps-toolkit、/usr/local/bin/boos-toolkit 及 /etc/profile.d/boos-toolkit.sh，碰到任何既有路徑即停止。新 Bash login SSH 輸入 `boos`；目前 shell 可直接輸入 `boos-toolkit`。非登入 shell 未必讀 profile，使用 boos-toolkit 即可。已有自訂 boos alias/function 不會被覆蓋。原有 /usr/local/bin/boos 一律保留，Socat 的自動升級不受替換。安裝 Toolkit 本身不安裝 Socat 或 DDNS、不改 SSH、服務配置、防火牆或 DNS。只從本人 GitHub develop 取得程式，SHA256 manifest 並非獨立簽名。
+互動主選單輸入 08 或 bash ./boos anti-cc；非互動終端只顯示狀態。
+LEVEL 0 預設、無選定端口、只讀監聽及統計；任何配置修改只寫當前用戶私人預覽狀態。
+不執行 nft 套用、Fail2ban 安裝、服務重啟或中轉設定修改。
+[ANTI-CC 開發及驗收文件](modules/anti-cc/README.md)
 
+## 原 dev.4 工具功能（歷史說明）
+以下係 develop 原功能描述，並非要求在本 feature 分支安裝或執行其管理功能。
 ## 選單
 ```bash
-boos-toolkit
+bash ./boos
 boos upgrade
 boos --no-auto-update
 boos --version
@@ -23,4 +34,4 @@ boos --version
 - 未核對的 launcher、舊配置、symlink、未知工具阻擋操作；其他功能仍為唯讀診斷/計劃，並非全部一鍵安裝。
 - 14 可進行 Toolkit 手動更新；正常啟動自動檢查、下載失敗保持舊版；更新只切換 .git 內校驗過的 Toolkit 版本，不觸碰原有工具。原 Socat / DDNS 的 auto-update 由上游工具自行執行。
 - 已使用 dev.3 臨時 checkout 的用戶，可以先退出選單，直接用以上安裝器；單靠 dev.3 的 auto-update 不會寫入永久啟動器。原 wrapper 自身更新仍需要另行重新安裝/升級基底，未做永久安裝器更新遷移。
-- GitHub develop 版本不是 stable；測試及配置保護已做本機 fixture，尚未在實際 VPS 執行安裝、SSH、DNS 或 updater。
+- 原 GitHub develop 版本不是 stable；測試及配置保護已做本機 fixture，尚未在實際 VPS 執行安裝、SSH、DNS 或 updater。
