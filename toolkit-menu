@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# BOOS-ALL-01 — read-only prototype. Never install or launch a changing tool.
+# BOOS Toolkit feature preview; ANTI-CC only writes private preview config.
 set -u
-VERSION=1.0.0-dev.4
+VERSION=1.0.0-dev.5
 BUNDLE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 source "$BUNDLE/lib/bridge.sh"
 source "$BUNDLE/lib/module-install.sh"
@@ -122,7 +122,7 @@ action(){
     5|05|ip|ipv6) run ip -brief -4 address show; run ip -brief -6 address show; run ip -4 route show default; run ip -6 route show default;;
     6|06|speed) for p in iperf3 speedtest ping; do if has "$p"; then echo "$p: 已發現"; else echo "$p: 未發現"; fi; done; echo '不主動發送測速流量。';;
     7|07|cfpilot) unit cfpilot.service; echo '服務名稱僅候選；CFPilot 原始碼及版本待核對，不安裝。';;
-    8|08|anti-cc) unit fail2ban.service; run sysctl net.ipv4.tcp_syncookies; echo 'K22 僅隔離實驗室，不是正式防護；不修改防護。';;
+    8|08|anti-cc) python3 -B "$BUNDLE/modules/anti-cc/manager.py" menu;;
     9|09|tailscale) unit tailscaled.service; echo '只讀服務狀態，不啟動、不更改 exit node。';;
     10|tunnel) unit cloudflared.service; echo '不讀憑證、不建立 Tunnel；R66S/iStoreOS 另案。';;
     11|komari) unit komari-agent.service; unit komari.service; echo '服務名稱僅候選；不修改監控。';;
