@@ -63,6 +63,7 @@ source_info(){
 menu(){
   printf '\nBOOS VPS Toolkit Extreme v%s | %s\n' "$VERSION" "$([[ $MANAGE == 1 ]] && echo MANAGE-RC || echo DRY-RUN)"
   platform
+  if [[ $MANAGE == 1 ]]; then echo '02/03：未安裝且無舊設定時，揀選即開始安裝。'; fi
   cat <<'MENU'
 01 SSH 登入及 ROOT 管理
 02 BOOS Socat 中轉管理
@@ -96,15 +97,7 @@ manage_action(){
     [[ $ack == SSH-ROOT-KEYS ]] || { echo '已取消'; return 2; }
     bridge_dispatch '' "$BUNDLE" ssh "$account"
   else
-    if bridge_plan '' "$BUNDLE" "$module" "$@"; then
-      bridge_exec "${BRIDGE_CMD[@]}"
-    elif (($# == 0)) && ! module_markers '' "$module"; then
-      module_install "$module" || return $?
-      bridge_dispatch '' "$BUNDLE" "$module"
-    else
-      echo '未核實原工具或參數不符；不覆蓋既有設定。'
-      return 3
-    fi
+    module_open "$BUNDLE" "$module" "$@"
   fi
 }
 action(){
@@ -154,7 +147,7 @@ if [[ ${1:-} == --installed ]]; then
   INSTALLED=1
   if [[ $EUID == 0 && -t 0 && -t 1 ]]; then
     MANAGE=1
-    echo 'RC 測試版：01–04、06、09–11、13 可選擇管理功能；變更需明確確認。其餘唯讀。'
+    echo 'RC 測試版：01–04、06、09–11、13 可選擇管理功能；02/03 揀選即安裝缺少的工具；其他變更仍需確認。其餘唯讀。'
     case "${1:-}" in socat|ddns|ssh) tool=$1; shift; manage_action "$tool" "$@"; exit $?;; esac
   fi
 fi

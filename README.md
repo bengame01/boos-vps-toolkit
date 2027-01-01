@@ -1,6 +1,6 @@
-# BOOS VPS Toolkit Extreme v1.0.0-RC2
+# BOOS VPS Toolkit Extreme v1.0.0-RC3
 
-VERSION: 1.0.0-rc.2 · develop · 正式候選測試版，**未正式發布**。僅供已批准且有 Console / 快照的非生產 VPS。Debian 12+ / Ubuntu 22.04+、AMD64 / ARM64 為目標，非全部實機驗收。
+VERSION: 1.0.0-rc.3 · develop · 正式候選測試版，**未正式發布**。僅供已批准且有 Console / 快照的非生產 VPS。Debian 12+ / Ubuntu 22.04+、AMD64 / ARM64 為目標，非全部實機驗收。
 
 ## 新機測試安裝
 以 root 下載安裝器，檢閱後執行：
@@ -22,7 +22,7 @@ boos-toolkit
 - SHA256 manifest 並非獨立簽章；信任 GitHub repo 權限及 HTTPS。
 
 ## 功能邊界
-Socat / DDNS 未安裝時，確認提示輸入大寫 YES 才開始；其他輸入、直接 Enter 或 EOF 一律取消。
+Socat / DDNS：root 互動管理模式選擇 02 / 03（或無參數的 socat / ddns 指令）即代表安裝請求。原工具已裝直接進入；沒有任何舊設定線索才自動下載及安裝，不再要求輸入 INSTALL 或 YES。不會於開啟主選單時安裝。SSH、BBR、服務重啟等其他敏感操作仍保留原核准。
 - 01 SSH Root：確認來源帳號、全部公鑰、後備 Console 後，使用固定原安裝腳本；會 reload SSH。
 - 02 Socat：原 v1.2.1 launcher 完整性校驗後直接交回原工具；沒有舊設定才允許按需安裝。若上游改 launcher hash，停止轉接並提示使用原獨立入口待核對；不繞過校驗。
 - 03 DDNS：現時只核實 dev.2，按需安裝空設定及獨立 timer；保留舊配置。正式 main 未發布。
