@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# BOOS-ALL-01 — read-only prototype. Never install or launch a changing tool.
+# RC1: read-only preview, explicitly gated installed management.
 set -u
-VERSION=1.0.0-dev.4
+VERSION=$(cat "$(dirname -- "${BASH_SOURCE[0]}")/VERSION")
 BUNDLE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 source "$BUNDLE/lib/bridge.sh"
 source "$BUNDLE/lib/module-install.sh"
+source "$BUNDLE/lib/operations.sh"
 INSTALLED=0
 MANAGE=0
 SOCAT=/usr/local/sbin/socat-manager-dual
@@ -60,22 +61,22 @@ source_info(){
   esac
 }
 menu(){
-  printf '\nBOOS VPS Toolkit Extreme v%s | %s\n' "$VERSION" "$([[ $MANAGE == 1 ]] && echo MANAGE-DEV || echo DRY-RUN)"
+  printf '\nBOOS VPS Toolkit Extreme v%s | %s\n' "$VERSION" "$([[ $MANAGE == 1 ]] && echo MANAGE-RC || echo DRY-RUN)"
   platform
   cat <<'MENU'
 01 SSH 登入及 ROOT 管理
 02 BOOS Socat 中轉管理
 03 BOOS DDNS 自動更新
-04 BBR + FQ 網絡優化
+04 BBR + FQ 網絡優化（runtime / 還原）
 05 IPv4 / IPv6 網絡管理
-06 VPS 網絡速度測試
-07 CFPilot 固定出口管理
-08 ANTI-CC 防護管理
+06 VPS 網絡延遲／速度測試
+07 CFPilot 固定出口（唯讀）
+08 ANTI-CC 防護（唯讀）
 09 Tailscale 網絡管理
 10 Cloudflare Tunnel 管理
 11 Komari 監控管理
-12 VPS 防火牆及端口管理
-13 系統備份及還原
+12 VPS 防火牆及端口（唯讀）
+13 Toolkit 版本回滾／備份狀態
 14 BOOS 工具統一升級
 15 全新 VPS 初始化
 16 已有 VPS 安全檢查
@@ -107,11 +108,18 @@ manage_action(){
   fi
 }
 action(){
+  local op
   if [[ $MANAGE == 1 ]]; then
     case "$1" in
       01|1|ssh) manage_action ssh; return $?;;
       02|2|socat) manage_action socat; return $?;;
       03|3|ddns) manage_action ddns; return $?;;
+      04|4|bbr) bbr_menu; return $?;;
+      06|6|speed) network_probe; return $?;;
+      09|9|tailscale) service_menu tailscale; return $?;;
+      10|tunnel) service_menu tunnel; return $?;;
+      11|komari) service_menu komari; return $?;;
+      13|backup) if [[ $INSTALLED == 1 ]]; then echo "1. 回滾 Toolkit 版本（不改其他配置）  0. 返回"; read -r -p "選項：" op || return 2; if [[ $op == 1 ]]; then /bin/bash /opt/boos-vps-toolkit/boos --installed rollback; fi; return $?; fi;;
     esac
   fi
   case "$1" in
@@ -137,7 +145,7 @@ action(){
       bridge_file_sha "$BUNDLE/vendor/audit.sh" 5fd792600c202e4cbc4d8abf25d9884d0e8e8e9dfc24ecf1f4828cf21a34a9a2 || return 3
       bash "$BUNDLE/vendor/audit.sh" --passive;;
     --version) echo "$VERSION";;
-    -h|--help) echo '用法：bash boos [ssh|socat|ddns|bbr|ip|speed|cfpilot|anti-cc|tailscale|tunnel|komari|firewall|backup|update|init|audit|--dry-run|--version]'; echo '預設唯讀；另有 network-assessment、full-audit。--manage 僅供另行批准嘅隔離測試機。';;
+    -h|--help) echo '用法：bash boos [ssh|socat|ddns|bbr|ip|speed|cfpilot|anti-cc|tailscale|tunnel|komari|firewall|backup|update|init|audit|--dry-run|--version]'; echo 'rollback 為 Toolkit 版本回滾；預設唯讀；另有 network-assessment、full-audit。--manage 僅供另行批准嘅隔離測試機。';;
     *) echo '未知選項或不允許嘅參數；請重新輸入。' >&2; return 2;;
   esac
 }
@@ -146,7 +154,7 @@ if [[ ${1:-} == --installed ]]; then
   INSTALLED=1
   if [[ $EUID == 0 && -t 0 && -t 1 ]]; then
     MANAGE=1
-    echo '開發測試版：選 01–03 可操作原工具；未安裝會先問確認。其他選項維持唯讀。'
+    echo 'RC 測試版：01–04、06、09–11、13 可選擇管理功能；變更需明確確認。其餘唯讀。'
     case "${1:-}" in socat|ddns|ssh) tool=$1; shift; manage_action "$tool" "$@"; exit $?;; esac
   fi
 fi

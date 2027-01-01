@@ -1,26 +1,33 @@
-# BOOS VPS Toolkit Extreme v1.0.0-dev.4
-開發分支 develop · 公開 GitHub · 只供已批准非生產測試 VPS；未完成正式驗收。
+# BOOS VPS Toolkit Extreme v1.0.0-RC1
 
-## 一鍵安裝
-Debian 12+ / Ubuntu 22.04+，AMD64/ARM64，root shell；請先備份並確認測試機身份。下載後檢閱安裝器：
+VERSION: 1.0.0-rc.1 · develop · 正式候選測試版，**未正式發布**。僅供已批准且有 Console / 快照的非生產 VPS。Debian 12+ / Ubuntu 22.04+、AMD64 / ARM64 為目標，非全部實機驗收。
+
+## 新機測試安裝
+以 root 下載安裝器，檢閱後執行：
 ```bash
 f=$(mktemp) && wget -O "$f" https://raw.githubusercontent.com/bengame01/boos-vps-toolkit/develop/install.sh
-# 檢閱下載的安裝腳本，再執行：
 bash "$f" --install
-```
-安裝器只補齊缺少的 Git / Python3 / curl / CA 憑證，不做系統全量升級。只建立 /opt/boos-vps-toolkit、/usr/local/bin/boos-toolkit 及 /etc/profile.d/boos-toolkit.sh，碰到任何既有路徑即停止。新 Bash login SSH 輸入 `boos`；目前 shell 可直接輸入 `boos-toolkit`。非登入 shell 未必讀 profile，使用 boos-toolkit 即可。已有自訂 boos alias/function 不會被覆蓋。原有 /usr/local/bin/boos 一律保留，Socat 的自動升級不受替換。安裝 Toolkit 本身不安裝 Socat 或 DDNS、不改 SSH、服務配置、防火牆或 DNS。只從本人 GitHub develop 取得程式，SHA256 manifest 並非獨立簽名。
-
-## 選單
-```bash
 boos-toolkit
-boos upgrade
-boos --no-auto-update
-boos --version
 ```
-- 01 SSH Root：需輸入來源帳號及 SSH-ROOT-KEYS，使用核實原始腳本，有 reload SSH；先驗證公鑰及後備 Console。
-- 02 Socat 已裝：直接轉交原版已核實 launcher；未裝且沒有舊設定/服務線索：顯示安裝確認（輸入 INSTALL），下載固定 v1.2.1 commit 和 SHA256，再原安裝器 Dry Run、安裝及進入原選單。
-- 03 DDNS 已裝：直接轉交 dev.2 launcher；未裝且沒有舊設定線索：輸入 INSTALL，固定 develop commit 1.0.0-dev.2；原工具 Dry Run 後安裝空設定及 timer。舊 DDNS/未知版本不遷移。
-- 未核對的 launcher、舊配置、symlink、未知工具阻擋操作；其他功能仍為唯讀診斷/計劃，並非全部一鍵安裝。
-- 14 可進行 Toolkit 手動更新；正常啟動自動檢查、下載失敗保持舊版；更新只切換 .git 內校驗過的 Toolkit 版本，不觸碰原有工具。原 Socat / DDNS 的 auto-update 由上游工具自行執行。
-- 已使用 dev.3 臨時 checkout 的用戶，可以先退出選單，直接用以上安裝器；單靠 dev.3 的 auto-update 不會寫入永久啟動器。原 wrapper 自身更新仍需要另行重新安裝/升級基底，未做永久安裝器更新遷移。
-- GitHub develop 版本不是 stable；測試及配置保護已做本機 fixture，尚未在實際 VPS 執行安裝、SSH、DNS 或 updater。
+正常 Bash login SSH 輸入 `boos`；現有 shell 使用 `boos-toolkit`。不覆蓋 /usr/local/bin/boos 或原有 alias/function。不動現有 Socat/DDNS/SSH 服務與設定。安裝器只補欠缺 Git/Python3/curl/CA。
+
+## dev.4 過渡
+舊 dev.4 updater 不識別 RC 版本。退出所有 Toolkit 視窗並確認測試機快照後，下載上方安裝器，執行 `bash "$f" --migrate`。只有精確原 dev.4 安裝和既有 launcher/profile 符合才透過 Linux 原子交換切換；保留原 checkout（含舊快取）於 /opt/boos-vps-toolkit.pre-rc1。舊 preview checkout 不用遷移，使用新機安裝流程。若交換失敗原入口不受影響。此功能未在真正 root VPS 驗收。
+
+## 更新與回滾
+- 正常開啟自動查 GitHub develop；`boos upgrade` 手動更新；`boos --no-auto-update` 略過本次。
+- `boos rollback` 回至前一個已校驗 Toolkit 版本，並暫停自動更新；手動 upgrade 恢復。只切換 Toolkit 版本，不回滾其他工具/設定。
+- 若要還原整個 dev.4 基底（僅已遷移且備份仍在）：退出 Toolkit、確認快照後執行 `python3 -B /opt/boos-vps-toolkit/lib/install-local.py --restore-base`。RC 樹留下於 pre-rc1 路徑，不自動刪除。
+- 正式版本號與 main 通道已設計、測試版本驗證與拒絕跨通道，但 main 尚未發布。尚無 stable 安裝網址可用。
+- SHA256 manifest 並非獨立簽章；信任 GitHub repo 權限及 HTTPS。
+
+## 功能邊界
+- 01 SSH Root：確認來源帳號、全部公鑰、後備 Console 後，使用固定原安裝腳本；會 reload SSH。
+- 02 Socat：原 v1.2.1 launcher 完整性校驗後直接交回原工具；沒有舊設定才允許按需安裝。若上游改 launcher hash，停止轉接並提示使用原獨立入口待核對；不繞過校驗。
+- 03 DDNS：現時只核實 dev.2，按需安裝空設定及獨立 timer；保留舊配置。正式 main 未發布。
+- 04 BBR/fq：只改兩個 runtime sysctl，先備份，失敗嘗試還原，支援選單還原；拒絕覆蓋已存在備份，不動現有網卡 qdisc、不持久化。若中途變動／還原失敗需人工處理。
+- 05 IP：唯讀。06 網絡測試：指定單一主機，IPv4/IPv6 四次 ping 或已安裝 iperf3 的 5 秒單流測速；分別限時 15 / 20 秒，需有目標授權。未裝工具不自動安裝。
+- 07 CFPilot / 08 ANTI-CC：歷史原始碼或正式執行器仍未核實，僅唯讀。
+- 09/10/11 Tailscale / Tunnel / Komari：已安裝且運行中的固定 systemd 服務可選擇確認後重啟（可能中斷連線）；不下載或自動配置。未發現原專用安裝器。
+- 12 防火牆只讀，13 Toolkit 版本回滾及備份狀態（非所有系統資料），14 更新，15 新機規劃，16 唯讀安全盤點。
+- 所有新增管理操作須 root 互動終端；不要在未確認的 VPS 使用。未完成實際雲端/ARM64/服務復原驗收，不承諾正式可用。

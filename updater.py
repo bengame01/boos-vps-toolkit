@@ -2,6 +2,7 @@
 """BOOS toolkit development-channel updater. Only its own verified cache changes."""
 import fcntl
 import hashlib
+import json
 import os
 from pathlib import Path
 import re
@@ -13,16 +14,18 @@ import tempfile
 
 BASE=Path(__file__).resolve().parent
 REMOTE="https://github.com/bengame01/boos-vps-toolkit.git"
-BRANCH="develop"
+BRANCH=(BASE/"CHANNEL").read_text().strip()
+if BRANCH not in ("develop","main"): raise RuntimeError("invalid channel")
 MAX_BYTES=20*1024*1024
-VERSION_PATTERN=re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-dev\.([1-9][0-9]*)")
+VERSION_PATTERN=re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-(dev|rc)\.([1-9][0-9]*))?")
 class UpdateError(Exception): pass
 
 def version(path):
     s=(path/"VERSION").read_text().strip()
     m=VERSION_PATTERN.fullmatch(s)
-    if not m: raise UpdateError("invalid development version")
-    return tuple(map(int,m.groups()))
+    if not m: raise UpdateError("invalid version")
+    a,b,c,stage,n=m.groups()
+    return (int(a),int(b),int(c),{"dev":0,"rc":1,None:2}[stage],int(n or 0))
 
 def verify(path):
     expected={}
@@ -49,9 +52,11 @@ def verify(path):
             if total>MAX_BYTES: raise UpdateError("release exceeds limit")
             actual[rel]=hashlib.sha256(p.read_bytes()).hexdigest()
     if actual!=expected: raise UpdateError("manifest mismatch")
-    for name in ("toolkit-menu","boos","lib/bridge.sh","lib/module-install.sh","preview.sh","install.sh"):
+    for name in ("toolkit-menu","boos","lib/bridge.sh","lib/module-install.sh","lib/operations.sh","preview.sh","install.sh"):
         subprocess.run(["/bin/bash","-n",str(path/name)],check=True,timeout=5,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-    version(path)
+    v=version(path)
+    channel=(path/"CHANNEL").read_text().strip()
+    if channel not in ("develop","main") or (channel=="main" and v[3]!=2) or (channel=="develop" and v[3]==2): raise UpdateError("version/channel mismatch")
 
 def git(*args,timeout=15):
     env=os.environ.copy()
@@ -95,36 +100,67 @@ def cache_root():
     if cache.is_symlink() or cache.stat().st_uid!=os.geteuid() or cache.stat().st_mode&0o077: raise UpdateError("unsafe cache")
     return cache
 
-def cached(cache):
-    pointer=cache/"CURRENT"
-    if not pointer.exists(): return None,None
-    commit=checked_commit(pointer.read_text().strip())
-    dest=cache/commit
-    if not dest.is_dir() or dest.is_symlink(): raise UpdateError("invalid release cache")
+def read_state(cache):
+    path=cache/"STATE.json"
+    if not path.exists(): return {"current":None,"previous":None,"hold":False}
+    if path.is_symlink(): raise UpdateError("unsafe state")
+    s=json.loads(path.read_text())
+    if set(s)!={"current","previous","hold"} or type(s["hold"]) is not bool: raise UpdateError("bad state")
+    for k in ("current","previous"):
+        if s[k] is not None: checked_commit(s[k])
+    return s
+
+def write_state(cache,state):
+    fd,tmp=tempfile.mkstemp(prefix="state-",dir=cache)
+    try:
+        with os.fdopen(fd,"w") as f:
+            json.dump(state,f);f.flush();os.fsync(f.fileno())
+        os.replace(tmp,cache/"STATE.json")
+    finally:
+        if os.path.exists(tmp):os.unlink(tmp)
+
+def release_path(cache,commit):
+    if commit is None: return BASE
+    dest=cache/checked_commit(commit)
+    if not os.path.lexists(dest) and commit==checked_commit(git("rev-parse","HEAD")): return BASE
+    if not dest.is_dir() or dest.is_symlink():raise UpdateError("invalid release cache")
     verify(dest)
-    return commit,dest
+    if (dest/"CHANNEL").read_text().strip()!=BRANCH:raise UpdateError("channel mismatch")
+    return dest
+
+def cached(cache):
+    current=read_state(cache)["current"]
+    if current is None:return None,None
+    return current,release_path(cache,current)
+
+def rollback(cache):
+    s=read_state(cache)
+    if s["previous"] is None or s["previous"]==s["current"]:raise UpdateError("no previous verified release")
+    target=release_path(cache,s["previous"])
+    verify(target)
+    write_state(cache,{"current":s["previous"],"previous":s["current"],"hold":True})
+    return target
 
 def update(cache,current,current_commit):
     # Fetch only development channel; don't change the worktree, remote branch, system services or user config.
     git("fetch","--no-tags","--no-recurse-submodules","origin","refs/heads/"+BRANCH,timeout=12)
     candidate=checked_commit(git("rev-parse","FETCH_HEAD"))
-    if candidate==current_commit: print("BOOS 已是最新版本。",file=sys.stderr); return current
+    if candidate==current_commit:
+        state=read_state(cache)
+        if state["hold"]:state["hold"]=False;write_state(cache,state)
+        print("BOOS 已是最新版本。",file=sys.stderr); return current
     git("merge-base","--is-ancestor",current_commit,candidate)
     with tempfile.TemporaryDirectory(prefix="stage-",dir=cache) as temp:
         stage=Path(temp)/"payload"; stage.mkdir(mode=0o700)
         archive(candidate,stage); verify(stage)
+        if (stage/"CHANNEL").read_text().strip()!=BRANCH: raise UpdateError("channel mismatch")
         if version(stage)<=version(current): raise UpdateError("version not newer")
         release=cache/candidate
         if release.exists():
             verify(release)
             if (release/"SHA256SUMS").read_bytes()!=(stage/"SHA256SUMS").read_bytes(): raise UpdateError("cache mismatch")
         else: os.rename(stage,release)
-        fd,tmp=tempfile.mkstemp(prefix="current-",dir=cache)
-        try:
-            with os.fdopen(fd,"w") as f: f.write(candidate+"\n"); f.flush(); os.fsync(f.fileno())
-            os.replace(tmp,cache/"CURRENT")
-        finally:
-            if os.path.exists(tmp): os.unlink(tmp)
+        write_state(cache,{"current":candidate,"previous":current_commit,"hold":False})
         print("BOOS 已升級至 "+(release/"VERSION").read_text().strip(),file=sys.stderr)
         return release
 
@@ -132,6 +168,7 @@ def main(args):
     installed=bool(args and args[0]=="--installed")
     if installed: args=args[1:]
     manual=args==["upgrade"]
+    revert=args==["rollback"]
     auto=not args and sys.stdin.isatty()
     if args and args[0]=="--no-auto-update": args=args[1:]; auto=False
     current=BASE
@@ -146,17 +183,23 @@ def main(args):
             fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
             current_commit=checked_commit(git("rev-parse","HEAD"))
             c,p=cached(cache)
-            if p is not None and version(p)>=version(current):
+            if p is not None:
                 current_commit,current=c,p
-            if auto or manual:
+            if revert:
+                target=rollback(cache)
+                print("BOOS 已回滾至 "+(target/"VERSION").read_text().strip()+"；暫停自動更新，手動 upgrade 可恢復。")
+                return 0
+            held=read_state(cache)["hold"]
+            if auto and held: print("BOOS 回滾保護：暫停自動更新，手動 upgrade 恢復。",file=sys.stderr)
+            if (auto and not held) or manual:
                 try: current=update(cache,current,current_commit)
                 except Exception:
                     print("BOOS 暫時未能升級（網絡、授權或版本校驗）；保留現有版本。",file=sys.stderr)
                     if manual:return 3
     except Exception:
-        if manual:
-            print("BOOS 未能升級；請確認係已授權 Git clone 及快取權限。",file=sys.stderr);return 3
+        if manual or revert:
+            print("BOOS 未能升級／回滾；請確認係已授權 Git clone 及快取權限。",file=sys.stderr);return 3
         if auto: print("BOOS 更新不可用，繼續使用已驗證本地版本。",file=sys.stderr)
-    if manual:return 0
+    if manual or revert:return 0
     os.execv("/bin/bash",["/bin/bash",str(current/"toolkit-menu"),*(["--installed"] if installed else []),*args])
 if __name__=="__main__":sys.exit(main(sys.argv[1:]))

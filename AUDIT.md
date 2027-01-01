@@ -41,3 +41,10 @@ GitHub 連接器列出 bengame01 可見 5 個 repo：bengame01（profile）、Bo
 
 ## 隔離結果
 本地 scratch Debian 13 AMD64，無正式伺服器，mock executor 記錄精確 argv、退出狀態及 fixture SHA256。未執行真實 SSH 公鑰修改、原 Socat/DDNS 管理器或 updater。不宣稱 AWS/Oracle/ARM64 實機成功。唯讀整合工具已在 scratch 執行；netlink 權限不足的項目不可取得。未變更 GitHub 或正式 VPS。
+
+# RC1 · 2027-01-01 · 發布閘門
+- develop 由 dev.4 commit 782bb07777bad2cf127d445f57fd2b0d9186f5a4 演進；main 未更改。
+- 重新檢查可見 GitHub 項目，未發現獨立 CFPilot、ANTI-CC、Network Optimizer 正式來源；DDNS main 尚無已核實正式安裝器。不可用未核實腳本代替。
+- 版本比較及通道拒絕：dev < rc < stable，同時限制 develop 非 stable、main 只 stable；cache state 原子切換及前版回滾 hold；dev.4 基底需一次經驗證遷移。
+- 86 項本機隔離檢查通過（31 regression + 19 bridge + 7 module + 12 operations + 17 Python）。含 mock sysctl 失敗回復、測速 argv、非互動阻擋、原子交換及回復、版本與通道拒絕、原 Socat launcher 保留。沒有執行真正 apt、systemctl restart、SSH reload、DNS 寫入或 sysctl 寫入。
+- 正式發布閘門未通過：缺專用測試 VPS 身份與快照/Console 確認，未驗證 root/systemd/雲端/ARM64，DDNS 尚開發版，CFPilot/ANTI-CC、防火牆及整機備份/回復未齊。發 develop RC1，不可把 main 發布當作完成驗收。
