@@ -49,7 +49,7 @@ def verify(path):
             if total>MAX_BYTES: raise UpdateError("release exceeds limit")
             actual[rel]=hashlib.sha256(p.read_bytes()).hexdigest()
     if actual!=expected: raise UpdateError("manifest mismatch")
-    for name in ("toolkit-menu","boos","lib/bridge.sh","preview.sh","install.sh"):
+    for name in ("toolkit-menu","boos","lib/bridge.sh","lib/module-install.sh","preview.sh","install.sh"):
         subprocess.run(["/bin/bash","-n",str(path/name)],check=True,timeout=5,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     version(path)
 
@@ -129,6 +129,8 @@ def update(cache,current,current_commit):
         return release
 
 def main(args):
+    installed=bool(args and args[0]=="--installed")
+    if installed: args=args[1:]
     manual=args==["upgrade"]
     auto=not args and sys.stdin.isatty()
     if args and args[0]=="--no-auto-update": args=args[1:]; auto=False
@@ -156,5 +158,5 @@ def main(args):
             print("BOOS 未能升級；請確認係已授權 Git clone 及快取權限。",file=sys.stderr);return 3
         if auto: print("BOOS 更新不可用，繼續使用已驗證本地版本。",file=sys.stderr)
     if manual:return 0
-    os.execv("/bin/bash",["/bin/bash",str(current/"toolkit-menu"),*args])
+    os.execv("/bin/bash",["/bin/bash",str(current/"toolkit-menu"),*(["--installed"] if installed else []),*args])
 if __name__=="__main__":sys.exit(main(sys.argv[1:]))

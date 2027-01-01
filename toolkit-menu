@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # BOOS-ALL-01 — read-only prototype. Never install or launch a changing tool.
 set -u
-VERSION=1.0.0-dev.3
+VERSION=1.0.0-dev.4
 BUNDLE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 source "$BUNDLE/lib/bridge.sh"
+source "$BUNDLE/lib/module-install.sh"
+INSTALLED=0
 MANAGE=0
 SOCAT=/usr/local/sbin/socat-manager-dual
 DDNS=/usr/local/bin/boos-ddns
@@ -58,7 +60,7 @@ source_info(){
   esac
 }
 menu(){
-  printf '\nBOOS VPS Toolkit Extreme v%s | %s\n' "$VERSION" "$([[ $MANAGE == 1 ]] && echo ISOLATED-MANAGE || echo DRY-RUN)"
+  printf '\nBOOS VPS Toolkit Extreme v%s | %s\n' "$VERSION" "$([[ $MANAGE == 1 ]] && echo MANAGE-DEV || echo DRY-RUN)"
   platform
   cat <<'MENU'
 01 SSH 登入及 ROOT 管理
@@ -93,7 +95,15 @@ manage_action(){
     [[ $ack == SSH-ROOT-KEYS ]] || { echo '已取消'; return 2; }
     bridge_dispatch '' "$BUNDLE" ssh "$account"
   else
-    bridge_dispatch '' "$BUNDLE" "$module" "$@"
+    if bridge_plan '' "$BUNDLE" "$module" "$@"; then
+      bridge_exec "${BRIDGE_CMD[@]}"
+    elif (($# == 0)) && ! module_markers '' "$module"; then
+      module_install "$module" || return $?
+      bridge_dispatch '' "$BUNDLE" "$module"
+    else
+      echo '未核實原工具或參數不符；不覆蓋既有設定。'
+      return 3
+    fi
   fi
 }
 action(){
@@ -118,7 +128,7 @@ action(){
     11|komari) unit komari-agent.service; unit komari.service; echo '服務名稱僅候選；不修改監控。';;
     12|firewall) for p in nft ufw iptables; do if has "$p"; then echo "$p: 已發現"; fi; done; run ss -lntu; echo '不改任何防火牆規則。';;
     13|backup) for p in /var/backups/bens-socat-dual /root/bens-socat-backups /etc/boos-ddns-manager; do printf '%s: %s\n' "$p" "$(marker "$p")"; done; echo '只檢查候選路徑，不讀備份或建立／還原。';;
-    14|update) source_info socat; source_info ddns; source_info ssh; echo '本版不做任何升級；保留原本自動更新。';;
+    14|update) if [[ $INSTALLED == 1 ]]; then /bin/bash /opt/boos-vps-toolkit/boos --installed upgrade; else echo '請退出選單，再輸入 boos upgrade；保留原工具自動更新。'; fi;;
     15|init) platform; inventory; echo '新機計劃：核實身份→備份策略→按需安裝。此階段不安裝套件。';;
     16|audit|status|--dry-run) platform; inventory; echo '只讀檢查完成；未改設定或服務。';;
     network-assessment)
@@ -131,6 +141,15 @@ action(){
     *) echo '未知選項或不允許嘅參數；請重新輸入。' >&2; return 2;;
   esac
 }
+if [[ ${1:-} == --installed ]]; then
+  shift
+  INSTALLED=1
+  if [[ $EUID == 0 && -t 0 && -t 1 ]]; then
+    MANAGE=1
+    echo '開發測試版：選 01–03 可操作原工具；未安裝會先問確認。其他選項維持唯讀。'
+    case "${1:-}" in socat|ddns|ssh) tool=$1; shift; manage_action "$tool" "$@"; exit $?;; esac
+  fi
+fi
 if [[ ${1:-} == --manage ]]; then
   shift
   if [[ $EUID != 0 || ! -t 0 || ! -t 1 ]]; then

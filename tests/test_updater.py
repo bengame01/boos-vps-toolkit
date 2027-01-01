@@ -19,7 +19,7 @@ def manifest(root):
 class Checks(unittest.TestCase):
  def setUp(self):
   self.t=tempfile.TemporaryDirectory(); self.repo=pathlib.Path(self.t.name)/"repo"; self.repo.mkdir()
-  for name in ("toolkit-menu","boos","lib/bridge.sh","preview.sh","install.sh"):
+  for name in ("toolkit-menu","boos","lib/bridge.sh","lib/module-install.sh","preview.sh","install.sh"):
    f=self.repo/name;f.parent.mkdir(parents=True,exist_ok=True);f.write_text("#!/bin/bash\ntrue\n")
   (self.repo/"VERSION").write_text("1.0.0-dev.3\n")
   manifest(self.repo)
