@@ -1,0 +1,99 @@
+test_actual_dual_loopback_session (test_net02.TestNet02.test_actual_dual_loopback_session) ... ok
+test_backward_snapshot (test_net02.TestNet02.test_backward_snapshot) ... ok
+test_bad_targets (test_net02.TestNet02.test_bad_targets) ... ok
+test_dry_no_probes (test_net02.TestNet02.test_dry_no_probes) ... ok
+test_duplicate (test_net02.TestNet02.test_duplicate) ... ok
+test_duplicate_json_keys (test_net02.TestNet02.test_duplicate_json_keys) ... ok
+test_four_templates (test_net02.TestNet02.test_four_templates) ... ok
+test_full_mock_session (test_net02.TestNet02.test_full_mock_session) ... ok
+test_invalid_port (test_net02.TestNet02.test_invalid_port) ... ok
+test_ipv4_only (test_net02.TestNet02.test_ipv4_only) ... ok
+test_ipv6_only (test_net02.TestNet02.test_ipv6_only) ... ok
+test_not_authorized (test_net02.TestNet02.test_not_authorized) ... ok
+test_ping_all_loss (test_net02.TestNet02.test_ping_all_loss) ... ok
+test_ping_bad_summary (test_net02.TestNet02.test_ping_bad_summary) ... ok
+test_ping_ok (test_net02.TestNet02.test_ping_ok) ... ok
+test_rec_ipv4 (test_net02.TestNet02.test_rec_ipv4) ... ok
+test_rec_ipv6 (test_net02.TestNet02.test_rec_ipv6) ... ok
+test_rec_loss (test_net02.TestNet02.test_rec_loss) ... ok
+test_rec_missing_round (test_net02.TestNet02.test_rec_missing_round) ... ok
+test_rec_no_icmp (test_net02.TestNet02.test_rec_no_icmp) ... ok
+test_rec_no_mixing (test_net02.TestNet02.test_rec_no_mixing) ... ok
+test_rec_no_speed (test_net02.TestNet02.test_rec_no_speed) ... ok
+test_rec_tie (test_net02.TestNet02.test_rec_tie) ... ok
+test_rec_unknown (test_net02.TestNet02.test_rec_unknown) ... ok
+test_route_lookup (test_net02.TestNet02.test_route_lookup) ... ok
+test_trace_incomplete (test_net02.TestNet02.test_trace_incomplete) ... ok
+test_trace_star (test_net02.TestNet02.test_trace_star) ... ok
+test_all_knobs (test_net03.Lab.test_all_knobs) ... ok
+test_baseline_drift (test_net03.Lab.test_baseline_drift) ... ok
+test_boot_change (test_net03.Lab.test_boot_change) ... ok
+test_calibration (test_net03.Lab.test_calibration) ... ok
+test_calibration_duplicate (test_net03.Lab.test_calibration_duplicate) ... ok
+test_calibration_mixed (test_net03.Lab.test_calibration_mixed) ... ok
+test_calibration_noise (test_net03.Lab.test_calibration_noise) ... ok
+test_calibration_short (test_net03.Lab.test_calibration_short) ... ok
+test_capture_observed (test_net03.Lab.test_capture_observed) ... ok
+test_changed_candidate_order (test_net03.Lab.test_changed_candidate_order) ... ok
+test_drift_other_key (test_net03.Lab.test_drift_other_key) ... ok
+test_four_carrier_plans (test_net03.Lab.test_four_carrier_plans) ... ok
+test_fq_complex (test_net03.Lab.test_fq_complex) ... ok
+test_fq_default_only_rejected (test_net03.Lab.test_fq_default_only_rejected) ... ok
+test_invalid_buffer (test_net03.Lab.test_invalid_buffer) ... ok
+test_low_mtu (test_net03.Lab.test_low_mtu) ... ok
+test_mismatched_probe (test_net03.Lab.test_mismatched_probe) ... ok
+test_no_backend (test_net03.Lab.test_no_backend) ... ok
+test_no_bbr (test_net03.Lab.test_no_bbr) ... ok
+test_no_capture_qdisc (test_net03.Lab.test_no_capture_qdisc) ... ok
+test_no_gain (test_net03.Lab.test_no_gain) ... ok
+test_noop (test_net03.Lab.test_noop) ... ok
+test_phase_order (test_net03.Lab.test_phase_order) ... ok
+test_preflight_missing (test_net03.Lab.test_preflight_missing) ... ok
+test_regression (test_net03.Lab.test_regression) ... ok
+test_rollback (test_net03.Lab.test_rollback) ... ok
+test_route_drift (test_net03.Lab.test_route_drift) ... ok
+test_tamper_hash (test_net03.Lab.test_tamper_hash) ... ok
+test_tamper_plan (test_net03.Lab.test_tamper_plan) ... ok
+test_tcp_failure_regression (test_net03.Lab.test_tcp_failure_regression) ... ok
+test_unbracketed (test_net03.Lab.test_unbracketed) ... ok
+test_wrong_port (test_net03.Lab.test_wrong_port) ... ok
+test_wrong_state (test_net03.Lab.test_wrong_state) ... ok
+test_ambiguous (test_network.Net.test_ambiguous) ... ok
+test_four_profiles (test_network.Net.test_four_profiles) ... ok
+test_loopback_v4 (test_network.Net.test_loopback_v4) ... ok
+test_loopback_v6 (test_network.Net.test_loopback_v6) ... ok
+test_manifest_unsafe (test_network.Net.test_manifest_unsafe) ... ok
+test_missing_dns (test_network.Net.test_missing_dns) ... ok
+test_no_authorization (test_network.Net.test_no_authorization) ... ok
+test_no_bbr (test_network.Net.test_no_bbr) ... ok
+test_no_overwrite (test_network.Net.test_no_overwrite) ... ok
+test_plan (test_network.Net.test_plan) ... ok
+test_prefix (test_network.Net.test_prefix) ... ok
+test_prefix_equal (test_network.Net.test_prefix_equal) ... ok
+test_recommendation (test_network.Net.test_recommendation) ... ok
+test_runtime_inventory (test_network.Net.test_runtime_inventory) ... ok
+test_speed_missing_dependency (test_network.Net.test_speed_missing_dependency) ... ok
+test_speed_parser_and_flags (test_network.Net.test_speed_parser_and_flags) ... ok
+test_unsafe_snapshot (test_network.Net.test_unsafe_snapshot) ... ok
+test_update (test_network.Net.test_update) ... ok
+
+----------------------------------------------------------------------
+Ran 78 tests in 6.108s
+
+OK
+PASS NET-03 integration 1: menu syntax
+PASS NET-03 integration 2: named entry; no conflicting number 17
+PASS NET-03 integration 3: named menu dispatch
+PASS NET-03 integration 4: net alias
+PASS NET-03 integration 5: full alias
+PASS NET-03 integration 6: dry run sends zero packets
+PASS NET-03 integration 7: execution requires authorization
+PASS NET-03 integration 8: legacy assessment preserved
+PASS NET-03 integration 9: other argument guard unchanged
+PASS NET-03 integration 10: updater verification accepts local overlay
+PASS NET-03 integration 11: boos launcher no-update route
+PASS NET-03 integration 12: NET-03 rollback simulation dispatch
+PASS NET-03 integration 13: tampered module blocked
+NET-03 INTEGRATION TOTAL 13
+
+實際工作區為非 root；ping/traceroute/iperf3 不存在，netlink 部分權限受限。實際測試只包含本機 loopback TCP。NET-03 設定/測量報告測試及回滾為 fixture/記憶體模擬，無真人四網測速。GitHub 及正式 VPS 唯讀／未存取，無修改。
