@@ -1,6 +1,6 @@
-# BOOS VPS Toolkit Extreme v1.0.0-RC3
+# BOOS VPS Toolkit Extreme v1.0.0-RC4
 
-VERSION: 1.0.0-rc.3 · develop · 正式候選測試版，**未正式發布**。僅供已批准且有 Console / 快照的非生產 VPS。Debian 12+ / Ubuntu 22.04+、AMD64 / ARM64 為目標，非全部實機驗收。
+VERSION: 1.0.0-rc.4 · develop · 正式候選測試版，**未正式發布**。僅供已批准且有 Console / 快照的非生產 VPS。Debian 12+ / Ubuntu 22.04+、AMD64 / ARM64 為目標，非全部實機驗收。支援平台不重複顯示符合目標提示；未符合或無法判定時仍顯示警告。
 
 ## 新機測試安裝
 以 root 下載安裝器，檢閱後執行：

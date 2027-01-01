@@ -39,7 +39,7 @@ platform(){
     if [[ "$arch" =~ ^(AMD64|ARM64)$ ]] &&
       { { [[ "$os" == debian ]] && ((10#$major >= 12)); } ||
         { [[ "$os" == ubuntu ]] && ((10#$major > 22 || (10#$major == 22 && 10#$minor >= 4))); }; }; then
-      echo '平台符合整合目標（非實機安裝驗收）'
+      : # Supported platform: no redundant status line.
     else echo '未符合目前整合目標；只讀診斷'; fi
   else echo '未能驗證系統版本；只讀診斷'; fi
 }
