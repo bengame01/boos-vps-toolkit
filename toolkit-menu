@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# RC1: read-only preview, explicitly gated installed management.
+# BOOS VPS Toolkit Extreme - management and diagnostics.
 set -u
 VERSION=$(cat "$(dirname -- "${BASH_SOURCE[0]}")/VERSION")
 BUNDLE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -61,7 +61,7 @@ source_info(){
   esac
 }
 menu(){
-  printf '\nBOOS VPS Toolkit Extreme v%s | %s\n' "$VERSION" "$([[ $MANAGE == 1 ]] && echo MANAGE-RC || echo DRY-RUN)"
+  printf '\nBOOS VPS Toolkit Extreme v%s | %s\n' "$VERSION" "$([[ $MANAGE == 1 ]] && echo MANAGE || echo DRY-RUN)"
   platform
   if [[ $MANAGE == 1 ]]; then echo '02/03：未安裝且無舊設定時，揀選即開始安裝。'; fi
   cat <<'MENU'
@@ -81,6 +81,8 @@ menu(){
 14 BOOS 工具統一升級
 15 全新 VPS 初始化
 16 已有 VPS 安全檢查
+17 BOOS Node Encryption 節點加密（唯讀）
+18 BOOS Network Optimizer 網絡優化（唯讀）
 00 退出
 MENU
 }
@@ -132,13 +134,39 @@ action(){
     14|update) if [[ $INSTALLED == 1 ]]; then /bin/bash /opt/boos-vps-toolkit/boos --installed upgrade; else echo '請退出選單，再輸入 boos upgrade；保留原工具自動更新。'; fi;;
     15|init) platform; inventory; echo '新機計劃：核實身份→備份策略→按需安裝。此階段不安裝套件。';;
     16|audit|status|--dry-run) platform; inventory; echo '只讀檢查完成；未改設定或服務。';;
+    17|node-encryption)
+      echo '=== BOOS Node Encryption ==='
+      echo '模式：唯讀診斷'
+      for p in wg wg-quick openssl xray sing-box V2bX; do
+        if has "$p"; then
+          echo "$p: 已發現"
+        else
+          echo "$p: 未發現"
+        fi
+      done
+      unit xray.service
+      unit V2bX.service
+      unit sing-box.service
+      echo '不讀取私鑰、不修改節點、不建立隧道。'
+      ;;
+    18|network-optimizer)
+      echo '=== BOOS Network Optimizer ==='
+      echo '模式：唯讀診斷'
+      platform
+      run sysctl net.ipv4.tcp_congestion_control
+      run sysctl net.core.default_qdisc
+      run ip -4 route show default
+      run ip -6 route show default
+      run tc qdisc show
+      echo '不修改 BBR、MTU、路由或防火牆。'
+      ;;
     network-assessment)
       bash "$BUNDLE/vendor/network-optimizer/install.sh" dry-run;;
     full-audit)
       bridge_file_sha "$BUNDLE/vendor/audit.sh" 5fd792600c202e4cbc4d8abf25d9884d0e8e8e9dfc24ecf1f4828cf21a34a9a2 || return 3
       bash "$BUNDLE/vendor/audit.sh" --passive;;
     --version) echo "$VERSION";;
-    -h|--help) echo '用法：bash boos [ssh|socat|ddns|bbr|ip|speed|cfpilot|anti-cc|tailscale|tunnel|komari|firewall|backup|update|init|audit|--dry-run|--version]'; echo 'rollback 為 Toolkit 版本回滾；預設唯讀；另有 network-assessment、full-audit。--manage 僅供另行批准嘅隔離測試機。';;
+    -h|--help) echo '用法：bash boos [ssh|socat|ddns|bbr|ip|speed|cfpilot|anti-cc|tailscale|tunnel|komari|firewall|backup|update|init|audit|node-encryption|network-optimizer|--dry-run|--version]'; echo 'rollback 為 Toolkit 版本回滾；預設唯讀；另有 network-assessment、full-audit。--manage 僅供另行批准嘅隔離測試機。';;
     *) echo '未知選項或不允許嘅參數；請重新輸入。' >&2; return 2;;
   esac
 }
@@ -147,7 +175,7 @@ if [[ ${1:-} == --installed ]]; then
   INSTALLED=1
   if [[ $EUID == 0 && -t 0 && -t 1 ]]; then
     MANAGE=1
-    echo 'RC 測試版：01–04、06、09–11、13 可選擇管理功能；02/03 揀選即安裝缺少的工具；其他變更仍需確認。其餘唯讀。'
+    echo '管理模式：01–04、06、09–11、13 可選擇管理功能；02/03 揀選即安裝缺少的工具；其他變更仍需確認。其餘唯讀。'
     case "${1:-}" in socat|ddns|ssh) tool=$1; shift; manage_action "$tool" "$@"; exit $?;; esac
   fi
 fi
