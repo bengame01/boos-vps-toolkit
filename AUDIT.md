@@ -48,3 +48,6 @@ GitHub 連接器列出 bengame01 可見 5 個 repo：bengame01（profile）、Bo
 - 版本比較及通道拒絕：dev < rc < stable，同時限制 develop 非 stable、main 只 stable；cache state 原子切換及前版回滾 hold；dev.4 基底需一次經驗證遷移。
 - 86 項本機隔離檢查通過（31 regression + 19 bridge + 7 module + 12 operations + 17 Python）。含 mock sysctl 失敗回復、測速 argv、非互動阻擋、原子交換及回復、版本與通道拒絕、原 Socat launcher 保留。沒有執行真正 apt、systemctl restart、SSH reload、DNS 寫入或 sysctl 寫入。
 - 正式發布閘門未通過：缺專用測試 VPS 身份與快照/Console 確認，未驗證 root/systemd/雲端/ARM64，DDNS 尚開發版，CFPilot/ANTI-CC、防火牆及整機備份/回復未齊。發 develop RC1，不可把 main 發布當作完成驗收。
+
+# RC2 · 2027-01-01
+Socat/DDNS 按需安裝確認更改為只接受大寫 YES。其他輸入、前後空白、直接 Enter 及 EOF 一律取消。94 項隔離檢查通過（原 86 + 8 確認分支）；未執行實際安裝，正式發布閘門不變。

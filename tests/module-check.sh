@@ -13,4 +13,10 @@ mkdir "$d/etc/bens-hkt-ddns";module_markers "$d" ddns;pass 'old DDNS'
 rmdir "$d/etc/bens-hkt-ddns";ln -s /missing "$d/usr/local/bin/boos-ddns";module_markers "$d" ddns;pass 'broken link'
 # Do not execute actual installation: noninteractive gate blocks prior to network.
 if module_install socat </dev/null; then exit 1; fi;pass 'noninteractive Socat installation blocked'
+printf 'YES\n' | module_confirm;pass 'YES accepted'
+for answer in NO INSTALL yes ' YES' 'YES ' '';do
+ if printf '%s\n' "$answer" | module_confirm >/dev/null;then exit 1;fi
+ pass "non-YES input cancels: [$answer]"
+done
+if module_confirm </dev/null >/dev/null;then exit 1;fi;pass 'EOF cancels'
 echo "MODULE TOTAL $n"

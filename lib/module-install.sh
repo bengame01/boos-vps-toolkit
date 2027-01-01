@@ -17,8 +17,13 @@ module_markers(){
  esac
  return 1
 }
+module_confirm(){
+ local ack
+ IFS= read -r -p "確認此機係允許操作嘅測試機。輸入 YES 安裝，其他輸入或直接 Enter 取消：" ack || { echo "已取消"; return 2; }
+ [[ $ack == YES ]] || { echo "已取消"; return 2; }
+}
 module_install(){
- local module=$1 ack tmp rc=0
+ local module=$1 tmp rc=0
  [[ $EUID == 0 && -t 0 && -t 1 && -d /run/systemd/system ]] || { echo '需 root 互動終端及 systemd'; return 2; }
  module_markers '' "$module" && { echo '有舊檔案或設定線索，拒絕自動覆蓋；請檢查原工具。'; return 3; }
  case "$module" in
@@ -26,8 +31,7 @@ module_install(){
   ddns) echo '將安裝 DDNS v1.0.0-dev.2 測試版及空設定，並啟動其獨立 timer；不遷移舊設定。';;
   *) return 2;;
  esac
- read -r -p '確認此機係允許操作嘅測試機及需安裝？輸入 INSTALL：' ack || return 2
- [[ $ack == INSTALL ]] || { echo '已取消'; return 2; }
+ module_confirm || return $?
  tmp=$(mktemp -d) || return 3
  (
   set -euo pipefail
