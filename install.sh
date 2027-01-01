@@ -9,7 +9,7 @@ case "$mode" in
    here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
    if [[ -f "$here/toolkit-menu" ]]; then bash "$here/toolkit-menu" --dry-run; fi
    echo '未安裝任何檔案。正式測試安裝須明確使用 --install。'; exit 0;;
- --install) ;;
+ --install) echo "ANTI-CC feature 分支只允許預覽；禁止永久安裝。"; exit 2;;
  *) echo 'Usage: bash install.sh --dry-run|--install'; exit 2;;
 esac
 [[ $EUID == 0 ]] || { echo '需要 root；請先 sudo -i'; exit 2; }
