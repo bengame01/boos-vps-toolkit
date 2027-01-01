@@ -1,0 +1,159 @@
+#!/usr/bin/env bash
+# BOOS-ALL-01 — read-only prototype. Never install or launch a changing tool.
+set -u
+VERSION=1.0.0-dev.3
+BUNDLE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+source "$BUNDLE/lib/bridge.sh"
+MANAGE=0
+SOCAT=/usr/local/sbin/socat-manager-dual
+DDNS=/usr/local/bin/boos-ddns
+PATH=/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/sbin:/usr/local/bin
+export PATH
+has(){ command -v "$1" >/dev/null 2>&1; }
+exists(){ [[ -e "$1" || -L "$1" ]]; }
+marker(){ if exists "$1"; then printf '存在（未核實）'; else printf '未發現'; fi; }
+run(){ if has "$1"; then "$@" 2>/dev/null || echo '無法讀取／需要權限'; else printf '未安裝：%s\n' "$1"; fi; }
+unit(){ if has systemctl && [[ -d /run/systemd/system ]]; then
+  printf '%s: ' "$1"; systemctl is-active "$1" 2>/dev/null || true
+else printf '%s: systemd 不可用\n' "$1"; fi; }
+platform(){
+  local os=unknown ver=unknown arch provider=unknown p
+  if [[ -r /etc/os-release ]]; then
+    os=$(sed -n 's/^ID=//p' /etc/os-release | head -1 | tr -d '"')
+    ver=$(sed -n 's/^VERSION_ID=//p' /etc/os-release | head -1 | tr -d '"')
+  fi
+  arch=$(uname -m)
+  case "$arch" in x86_64) arch=AMD64;; aarch64|arm64) arch=ARM64;; esac
+  p=$(cat /sys/class/dmi/id/sys_vendor /sys/class/dmi/id/product_name /sys/class/dmi/id/board_vendor 2>/dev/null || true)
+  case "${p,,}" in *amazon*|*ec2*) provider=AWS;; *oracle*) provider=Oracle;; esac
+  if [[ "$provider" == unknown && -r /run/cloud-init/cloud-id ]]; then
+    case "$(cat /run/cloud-init/cloud-id)" in aws|ec2) provider=AWS;; oracle|oci) provider=Oracle;; esac
+  fi
+  printf '系統：%s %s | 架構：%s | 供應商線索：%s\n' "$os" "$ver" "$arch" "$provider"
+  local major minor
+  if [[ "$ver" =~ ^([0-9]+)(\.([0-9]+))?$ ]]; then
+    major=${BASH_REMATCH[1]}; minor=${BASH_REMATCH[3]:-0}
+    if [[ "$arch" =~ ^(AMD64|ARM64)$ ]] &&
+      { { [[ "$os" == debian ]] && ((10#$major >= 12)); } ||
+        { [[ "$os" == ubuntu ]] && ((10#$major > 22 || (10#$major == 22 && 10#$minor >= 4))); }; }; then
+      echo '平台符合整合目標（非實機安裝驗收）'
+    else echo '未符合目前整合目標；只讀診斷'; fi
+  else echo '未能驗證系統版本；只讀診斷'; fi
+}
+inventory(){
+  local p found=0
+  for p in /usr/local/bin/boos "$SOCAT" /usr/local/sbin/socat-manager /etc/bens-socat-dual /etc/bens-socat-manager "$DDNS" /etc/boos-ddns-manager /etc/bens-hkt-ddns /opt/boos-ddns /etc/boos-ddns.env /etc/xray /etc/V2bX /etc/v2bx /etc/sing-box /etc/docker /etc/tailscale /etc/cloudflared /opt/komari /etc/komari /etc/fail2ban; do
+    if exists "$p"; then printf '  已有路徑：%s\n' "$p"; found=1; fi
+  done
+  for p in docker tailscale cloudflared socat xray sing-box V2bX komari-agent fail2ban-client; do
+    if has "$p"; then printf '  已有指令：%s\n' "$p"; found=1; fi
+  done
+  if ((found)); then echo '分流：已有服務線索 → 舊機保護模式'; else echo '分流：未見已知工具 → 候選新機（不能證明全新，需人工核實）'; fi
+}
+source_info(){
+  case "$1" in
+    socat) echo '來源：bengame01/bens-airport-socat-manager main · v1.2.1'; echo '原指令：/usr/local/bin/boos socat；純列表：/usr/local/bin/boos socat --list'; echo '保留原入口及固定編號；啟動原互動菜單可能自動升級。';;
+    ddns) echo '來源：bengame01/boos-ddns-manager develop · v1.0.0-dev.2；main 無安裝器'; echo '原指令：/usr/local/bin/boos-ddns；開啟原菜單可能自動升級。保留舊 DDNS。';;
+    ssh) echo '來源：bengame01/boos-ssh-root main · v1.0.0'; echo '原安裝器可能將全部來源帳號公鑰加入 root 並 reload SSH；此階段不執行。';;
+  esac
+}
+menu(){
+  printf '\nBOOS VPS Toolkit Extreme v%s | %s\n' "$VERSION" "$([[ $MANAGE == 1 ]] && echo ISOLATED-MANAGE || echo DRY-RUN)"
+  platform
+  cat <<'MENU'
+01 SSH 登入及 ROOT 管理
+02 BOOS Socat 中轉管理
+03 BOOS DDNS 自動更新
+04 BBR + FQ 網絡優化
+05 IPv4 / IPv6 網絡管理
+06 VPS 網絡速度測試
+07 CFPilot 固定出口管理
+08 ANTI-CC 防護管理
+09 Tailscale 網絡管理
+10 Cloudflare Tunnel 管理
+11 Komari 監控管理
+12 VPS 防火牆及端口管理
+13 系統備份及還原
+14 BOOS 工具統一升級
+15 全新 VPS 初始化
+16 已有 VPS 安全檢查
+00 退出
+MENU
+}
+manage_action(){
+  local module=$1 account ack
+  shift
+  if [[ $module == ssh ]]; then
+    echo 'SSH 安裝：將來源帳號全部公鑰加入 root，並 reload SSH。確保後備登入已驗證。'
+    if (($# == 0)); then read -r -p '來源帳號 [ubuntu/admin]: ' account || return 2
+    elif (($# == 1)); then account=$1
+    else return 2; fi
+    [[ $account == ubuntu || $account == admin ]] || return 2
+    read -r -p '確認已檢查全部公鑰及後備登入，輸入 SSH-ROOT-KEYS：' ack || return 2
+    [[ $ack == SSH-ROOT-KEYS ]] || { echo '已取消'; return 2; }
+    bridge_dispatch '' "$BUNDLE" ssh "$account"
+  else
+    bridge_dispatch '' "$BUNDLE" "$module" "$@"
+  fi
+}
+action(){
+  if [[ $MANAGE == 1 ]]; then
+    case "$1" in
+      01|1|ssh) manage_action ssh; return $?;;
+      02|2|socat) manage_action socat; return $?;;
+      03|3|ddns) manage_action ddns; return $?;;
+    esac
+  fi
+  case "$1" in
+    1|01|ssh) source_info ssh; echo '可讀取帳號是否存在（不讀公鑰）：'; for u in ubuntu admin root; do if getent passwd "$u" >/dev/null; then echo "$u: 存在"; fi; done; unit ssh.service; unit sshd.service;;
+    2|02|socat) source_info socat; printf '管理器：%s\n' "$(marker "$SOCAT")"; printf '固定編號索引：%s\n' "$(marker /etc/bens-socat-dual/relay-ids.v1)"; echo '預設不執行原管理器；隔離管理模式支援原功能。';;
+    3|03|ddns) source_info ddns; printf '管理器：%s\n' "$(marker "$DDNS")"; unit boos-ddns-manager.timer; unit boos-ddns-manager.service; echo '預設不讀 Token、不呼叫 DNS API；隔離管理模式支援原功能。';;
+    4|04|bbr) run sysctl net.ipv4.tcp_congestion_control net.ipv4.tcp_available_congestion_control net.core.default_qdisc; run tc qdisc show; echo '歷史 v2.1 已核對；完整唯讀評估：boos network-assessment。';;
+    5|05|ip|ipv6) run ip -brief -4 address show; run ip -brief -6 address show; run ip -4 route show default; run ip -6 route show default;;
+    6|06|speed) for p in iperf3 speedtest ping; do if has "$p"; then echo "$p: 已發現"; else echo "$p: 未發現"; fi; done; echo '不主動發送測速流量。';;
+    7|07|cfpilot) unit cfpilot.service; echo '服務名稱僅候選；CFPilot 原始碼及版本待核對，不安裝。';;
+    8|08|anti-cc) unit fail2ban.service; run sysctl net.ipv4.tcp_syncookies; echo 'K22 僅隔離實驗室，不是正式防護；不修改防護。';;
+    9|09|tailscale) unit tailscaled.service; echo '只讀服務狀態，不啟動、不更改 exit node。';;
+    10|tunnel) unit cloudflared.service; echo '不讀憑證、不建立 Tunnel；R66S/iStoreOS 另案。';;
+    11|komari) unit komari-agent.service; unit komari.service; echo '服務名稱僅候選；不修改監控。';;
+    12|firewall) for p in nft ufw iptables; do if has "$p"; then echo "$p: 已發現"; fi; done; run ss -lntu; echo '不改任何防火牆規則。';;
+    13|backup) for p in /var/backups/bens-socat-dual /root/bens-socat-backups /etc/boos-ddns-manager; do printf '%s: %s\n' "$p" "$(marker "$p")"; done; echo '只檢查候選路徑，不讀備份或建立／還原。';;
+    14|update) source_info socat; source_info ddns; source_info ssh; echo '本版不做任何升級；保留原本自動更新。';;
+    15|init) platform; inventory; echo '新機計劃：核實身份→備份策略→按需安裝。此階段不安裝套件。';;
+    16|audit|status|--dry-run) platform; inventory; echo '只讀檢查完成；未改設定或服務。';;
+    network-assessment)
+      bash "$BUNDLE/vendor/network-optimizer/install.sh" dry-run;;
+    full-audit)
+      bridge_file_sha "$BUNDLE/vendor/audit.sh" 5fd792600c202e4cbc4d8abf25d9884d0e8e8e9dfc24ecf1f4828cf21a34a9a2 || return 3
+      bash "$BUNDLE/vendor/audit.sh" --passive;;
+    --version) echo "$VERSION";;
+    -h|--help) echo '用法：bash boos [ssh|socat|ddns|bbr|ip|speed|cfpilot|anti-cc|tailscale|tunnel|komari|firewall|backup|update|init|audit|--dry-run|--version]'; echo '預設唯讀；另有 network-assessment、full-audit。--manage 僅供另行批准嘅隔離測試機。';;
+    *) echo '未知選項或不允許嘅參數；請重新輸入。' >&2; return 2;;
+  esac
+}
+if [[ ${1:-} == --manage ]]; then
+  shift
+  if [[ $EUID != 0 || ! -t 0 || ! -t 1 ]]; then
+    echo 'BLOCK: 只允許 root 互動終端，且須已批准嘅隔離測試機。' >&2; exit 2
+  fi
+  echo '注意：原有工具可自動升級，變更配置或重啟其服務。此非正式部署。'
+  read -r -p '已獨立確認係非生產測試機？輸入 ISOLATED-TEST：' ack || exit 2
+  [[ $ack == ISOLATED-TEST ]] || exit 2
+  MANAGE=1
+  if (($#)); then
+    tool=$1; shift
+    case "$tool" in socat|ddns|ssh) manage_action "$tool" "$@"; exit $?;; *) exit 2;; esac
+  fi
+fi
+if (($#)); then
+  if (($# != 1)); then echo '此版本只接受單一唯讀選項。' >&2; exit 2; fi
+  action "$1"; exit $?
+fi
+if [[ ! -t 0 ]]; then menu; exit 0; fi
+while true; do
+  menu
+  read -r -p '請輸入功能編號：' choice || exit 0
+  case "$choice" in 0|00) exit 0;; esac
+  action "$choice" || true
+  read -r -p '按 Enter 返回選單…' _ || exit 0
+done

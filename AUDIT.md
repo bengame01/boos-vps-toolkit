@@ -1,0 +1,43 @@
+# BOOS-ALL-01 GitHub 唯讀盤點 · 2027-01-01
+
+GitHub 連接器列出 bengame01 可見 5 個 repo：bengame01（profile）、Boos-office365（非 VPS 工具）、以及如下 3 個 VPS repo。未對任何 repo 寫入。以下為讀取來源，非實際 VPS 版本。
+
+| Repo | 檢查版本及 commit | 結果 |
+|---|---|---|
+| https://github.com/bengame01/bens-airport-socat-manager | main 2dfef88a34974fce624efeb2bacbe5c36cf0e7ce | README 與 install-dual.sh 均為 v1.2.1；GitHub Releases 專頁僅列 v1.0.0，勿混淆 |
+| https://github.com/bengame01/boos-ddns-manager | main fb8a97d6e4ee6c669dd762b0a04a65469d4e5bf7 | 只有 README，未正式發布安裝程式 |
+| https://github.com/bengame01/boos-ddns-manager/tree/develop | develop e3c5b0d8ec502e2a3ae2503da8e60f7535204060 | VERSION 1.0.0-dev.2，install.sh、upgrade.py、boos-ddns.sh、ddns.py、timer/service 存在 |
+| https://github.com/bengame01/boos-ssh-root | main f161d1475b9ee11c69571b5088962ae0f5244745 | README v1.0.0，install.sh 存在；README 固定安裝 commit 071df9278fbc272aad79c800adc5832a16732f43 |
+
+## 衝突核對
+- Socat launcher blob 7d47ba96679745277303f17450dc3762897547b4。install-dual.sh blob abed3a8958283a112780ed06757c1ea46cd3c162，check_launcher 會拒絕 symlink、未知 boos、以及不同內容（cmp）；故絕對不能替換、建立 PATH 前置同名命令、或 export 同名 Bash function。
+- Socat v1.2.1 取消原子選單 9（升級），正常啟動自動檢查； --no-auto-update 可阻止該次自動更新； --list 為原工具唯讀列表。固定索引 /etc/bens-socat-dual/relay-ids.v1。舊 TCP4 /usr/local/sbin/socat-manager 獨立。
+- DDNS develop 安裝器不改 boos；版本升級只替換自身檔案，不改 timer 或配置；互動版啟動自動升級，dev 使用 develop，stable 使用 main。版本升級未實機驗證，舊 DDNS 不自動遷移。
+- SSH 安裝器 v1.0.0 用 ubuntu/admin 來源帳號現有公鑰；有 reload SSH，無真正獨立 preflight 參數；不由本版呼叫。
+
+## 其餘項目
+歷史記錄有 Socat Extreme v2.0、Universal Network Optimizer v2.1、CFPilot、ANTI-CC、Komari、Tailscale、Cloudflare Tunnel、R66S、VPS audit。可見 GitHub repo 清單未發現它們的獨立 repo；歷史版本不等同現版本，原始碼及實機服務名未核對，僅提供候選診斷及預留功能。Mac SSD、電訊工具及 Office365 非本 VPS 工具包範圍。
+
+# BOOS-ALL-02 · 2027-01-01 · 歷史套件實際核對
+從個人已儲存檔案取出，未上傳任何歷史設定。來源檔均不修改。
+| 源檔 | 核對結果 | dev.2 採用 |
+|---|---|---|
+| bens-network-optimizer-v2.1-universal.tar.gz | 外部 SHA256、內部 SHA256SUMS 一致；install.sh 僅 dry-run/inventory；讀 sysctl、網卡、服務角色 | 原樣內置，network-assessment 唯讀接入 |
+| socat-extreme-v2.0-net-opt06.tar.gz | 外部 SHA256 一致；原始腳本含 systemctl restart、600 秒 rollback，專屬 relay2/jppro1 及特定前置 | 不接入寫入功能、不抽取端口清單 |
+| Bens-Anti-CC-DDoS-v1.0.0-K22-Lab.zip | 外部 SHA256 一致；lab.py 只在符合隔離條件後做 loopback TCP/UDP、臨時計數、watchdog；不含正式防禦執行器 | 只保留 Fail2ban/核心診斷，唔啟動實驗室 |
+| bens_vps_readonly_audit_v1.sh | 讀完整 shell 內容；預設 passive，--ping 有主動流量；原檔 SHA256 0707e21b5c5830a8330cb8475422a4321e496d5596caf41fae251fef7d5a04f0 | 內置副本，nstat -az 改 -asz 防止更新 nstat history；固定 --passive |
+| BOOS-Remote-R66S-v1.0-No-Access-DryRun.zip | README、壓縮包成員已核對；procd 模板、WAF 示例及離線測試，屬 iStoreOS 專案 | 不套用 Debian/Ubuntu；Tunnel 狀態入口保留 |
+| komari-theme-bens-airport-minimal-1.0.8.zip | 封裝成員盤點：dist UI/theme 資產，不是 VPS agent 安裝器；未完整審閱前端源碼 | 不自動安裝或覆蓋 Komari |
+| CFPilot | 搜尋未找到現有原始碼套件 | 不猜測路徑或配置，不安裝 |
+| Tailscale、Komari agent、Cloudflare Tunnel 通用 VPS 安裝器 | 未找到 BOOS 專用原始碼；R66S 是不同平台 | 保留唯讀服務狀態 |
+
+## GitHub 固定來源核對
+再次從已核實 commit 讀取原始檔，git hash-object 核對與 GitHub blob 完全一致：
+- Socat launcher 7d47ba96679745277303f17450dc3762897547b4
+- DDNS dev.2 launcher 136105b339804b0bd572c40515c25304dd4516bd
+- SSH installer 7ff305578a327d3ab2b48c4d8407350b9ebc3b92
+
+實際執行需要已批准的非生產測試機、root 互動終端及明確確認；程式確認文字不是機器身份辨識或隔離保證。原本自動升級行為交回工具：不修改 launcher，不強制關閉自動升級，不重寫設定。若後續上游升級改變 launcher hash，下一次轉接會拒絕並需重新核對，原本的獨立命令不受阻。
+
+## 隔離結果
+本地 scratch Debian 13 AMD64，無正式伺服器，mock executor 記錄精確 argv、退出狀態及 fixture SHA256。未執行真實 SSH 公鑰修改、原 Socat/DDNS 管理器或 updater。不宣稱 AWS/Oracle/ARM64 實機成功。唯讀整合工具已在 scratch 執行；netlink 權限不足的項目不可取得。未變更 GitHub 或正式 VPS。

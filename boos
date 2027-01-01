@@ -1,0 +1,5 @@
+#!/bin/bash
+# Stable checkout launcher. No sudo and no system-wide installation.
+set -eu
+HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+exec python3 -B "$HERE/updater.py" "$@"
