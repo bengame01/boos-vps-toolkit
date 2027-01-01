@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BOOS toolkit development-channel updater. Only its own verified cache changes."""
+"""BOOS toolkit release-channel updater. Only its own verified cache changes."""
 import fcntl
 import hashlib
 import json
@@ -142,7 +142,7 @@ def rollback(cache):
     return target
 
 def update(cache,current,current_commit):
-    # Fetch only development channel; don't change the worktree, remote branch, system services or user config.
+    # Fetch only configured release channel; don't change the worktree, remote branch, system services or user config.
     git("fetch","--no-tags","--no-recurse-submodules","origin","refs/heads/"+BRANCH,timeout=12)
     candidate=checked_commit(git("rev-parse","FETCH_HEAD"))
     if candidate==current_commit:

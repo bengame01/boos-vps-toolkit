@@ -25,13 +25,19 @@ for p in /opt /usr /usr/local /usr/local/bin /etc /etc/profile.d; do
   [[ -d $p && ! -L $p && $(stat -c %u "$p") == 0 ]] || { echo "不安全路徑：$p"; exit 3; }
   perms=$(stat -c %a "$p"); (( (8#$perms & 8#022) == 0 )) || exit 3
 done
-if [[ $mode != --migrate ]]; then
-
-for p in /opt/boos-vps-toolkit /usr/local/bin/boos-toolkit /etc/profile.d/boos-toolkit.sh; do
-  if [[ -e $p || -L $p ]]; then echo "已有路徑：$p，拒絕覆蓋；已安裝請用 boos upgrade"; exit 3; fi
-done
+# Existing known dev/RC trees are eligible for a protected stable migration; never overwrite unknown paths.
+if [[ -e /opt/boos-vps-toolkit || -L /opt/boos-vps-toolkit ]]; then
+  [[ -d /opt/boos-vps-toolkit && ! -L /opt/boos-vps-toolkit ]] || exit 3
+  if [[ -f /opt/boos-vps-toolkit/CHANNEL && ! -L /opt/boos-vps-toolkit/CHANNEL && $(cat /opt/boos-vps-toolkit/CHANNEL) == main ]]; then
+    echo '已存在正式版路徑；請用 boos-toolkit upgrade，唔會覆蓋。'; exit 3
+  fi
+  [[ ! -e /opt/boos-vps-toolkit.pre-stable && ! -L /opt/boos-vps-toolkit.pre-stable ]] || { echo '已存在遷移備份，停止。'; exit 3; }
+  mode=--migrate
 else
-  [[ -d /opt/boos-vps-toolkit && ! -L /opt/boos-vps-toolkit && ! -e /opt/boos-vps-toolkit.pre-rc1 && ! -L /opt/boos-vps-toolkit.pre-rc1 ]] || exit 3
+  [[ $mode != --migrate ]] || { echo '未找到可遷移舊版。'; exit 3; }
+  for p in /usr/local/bin/boos-toolkit /etc/profile.d/boos-toolkit.sh; do
+    if [[ -e $p || -L $p ]]; then echo "已有路徑：$p，拒絕覆蓋"; exit 3; fi
+  done
 fi
 # Only install packages missing on this host; never upgrade the entire system.
 pkgs=()
@@ -41,7 +47,7 @@ done
 [[ -s /etc/ssl/certs/ca-certificates.crt ]] || pkgs+=(ca-certificates)
 if ((${#pkgs[@]})); then
   echo "安裝缺少依賴：${pkgs[*]}"
-  apt-get update && apt-get install -y --no-install-recommends "${pkgs[@]}"
+  apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${pkgs[@]}"
 fi
 stage=$(mktemp -d /opt/.boos-toolkit-stage.XXXXXXXX)
 trap 'rm -rf -- "$stage"' EXIT
@@ -57,5 +63,5 @@ if [[ $mode == --migrate ]]; then
 else
   python3 -B lib/install-local.py "$stage/repo"
 fi
-echo 'BOOS VPS Toolkit Extreme v1.0.0 安裝完成。未修改原有 Socat、DDNS、SSH、服務或防火牆。'
-echo '安裝完成，重新登入 SSH 後輸入 boos 即可使用。'
+printf 'BOOS VPS Toolkit Extreme v%s 安裝完成。未修改原有 Socat、DDNS、SSH、服務或防火牆。\n' "$(cat /opt/boos-vps-toolkit/VERSION)"
+echo '安裝完成，重新登入 SSH 後輸入 boos 即可使用。現有 SSH：boos-toolkit。'

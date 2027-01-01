@@ -1,5 +1,8 @@
 import importlib.util
 import pathlib
+import hashlib
+import os
+from unittest.mock import patch
 import tempfile
 import unittest
 P=pathlib.Path(__file__).resolve().parents[1]
@@ -55,4 +58,16 @@ class Tests(unittest.TestCase):
   def reject(p):raise ValueError("bad manifest")
   with self.assertRaises(ValueError):i.migrate(new,self.root,lambda p:None,reject)
   self.assertEqual((self.root/"opt/boos-vps-toolkit/boos").read_text(),"test")
+ def test_legacy_manifest_verification(self):
+  (self.stage/"VERSION").write_text("1.0.0-rc.5\n")
+  paths=[self.stage/"boos",self.stage/"VERSION"]
+  m=self.stage/"SHA256SUMS";m.write_text("".join(hashlib.sha256(p.read_bytes()).hexdigest()+"  ./"+p.name+"\n" for p in paths))
+  known={hashlib.sha256(m.read_bytes()).hexdigest():"1.0.0-rc.5"}
+  with patch.object(i,"LEGACY_MANIFESTS",known):
+   i.verify_legacy(self.stage,owner=os.getuid())
+   (self.stage/"boos").write_text("changed")
+   with self.assertRaises(ValueError):i.verify_legacy(self.stage,owner=os.getuid())
+ def test_unknown_legacy_manifest_rejected(self):
+  (self.stage/"SHA256SUMS").write_text("unknown")
+  with self.assertRaises(ValueError):i.verify_legacy(self.stage,owner=os.getuid())
 if __name__=="__main__":unittest.main()

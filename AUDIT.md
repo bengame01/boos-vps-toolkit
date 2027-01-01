@@ -60,3 +60,6 @@ Socat/DDNS 按需安裝確認更改為只接受大寫 YES。其他輸入、前�
 
 # RC5 · 2027-01-01
 停用 preview.sh 臨時入口；保留兼容空操作檔案以免早期 updater 校驗中斷，但不再建立 boos 預覽 function，亦不改用戶自訂 alias/function。永久已安裝入口、明確 Dry Run、管理限制與原有設定均維持。94 項隔離檢查通過；舊 SSH shell 仍須重新登入清除舊函數，未刪除任何 VPS 檔案。
+
+# v1.0.0 正式核心版 · 2027-01-01
+用戶明確批准正式核心版及 main，未驗收項目繼續唯讀。保留最新 develop 第 17/18 項及 workflow，正式通道只接受 stable version/main。支持已核實 dev.4/RC1–RC5 基底原子遷移，與 pre-rc1 備份分離。正式選單只有 Socat 按需管理、Toolkit 更新/回滾；SSH/DDNS/BBR/測速/服務重啟等尚未實機驗收操作均不由正式核心選單執行。未知或不符平台只讀。121 項隔離檢查通過（37+19+14+12+20+19）。未主動部署任何 VPS；AWS/Oracle/ARM64 實機仍未獨立驗收。

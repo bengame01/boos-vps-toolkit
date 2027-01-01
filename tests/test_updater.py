@@ -21,8 +21,8 @@ class Checks(unittest.TestCase):
   self.t=tempfile.TemporaryDirectory(); self.repo=pathlib.Path(self.t.name)/"repo"; self.repo.mkdir()
   for name in ("toolkit-menu","boos","lib/bridge.sh","lib/module-install.sh","lib/operations.sh","preview.sh","install.sh"):
    f=self.repo/name;f.parent.mkdir(parents=True,exist_ok=True);f.write_text("#!/bin/bash\ntrue\n")
-  (self.repo/"VERSION").write_text("1.0.0-dev.3\n")
-  (self.repo/"CHANNEL").write_text("develop\n")
+  (self.repo/"VERSION").write_text("1.0.0\n")
+  (self.repo/"CHANNEL").write_text("main\n")
   manifest(self.repo)
  def tearDown(self):self.t.cleanup()
  def test_verify(self):u.verify(self.repo)
@@ -36,7 +36,7 @@ class Checks(unittest.TestCase):
   (self.repo/"link").symlink_to("/etc/passwd")
   with self.assertRaises(u.UpdateError):u.verify(self.repo)
  def test_version(self):
-  self.assertEqual(u.version(self.repo),(1,0,0,0,3))
+  self.assertEqual(u.version(self.repo),(1,0,0,2,0))
   (self.repo/"VERSION").write_text("1.0.0")
   self.assertEqual(u.version(self.repo),(1,0,0,2,0))
   (self.repo/"VERSION").write_text("1.0.0-rc.1")
@@ -44,7 +44,7 @@ class Checks(unittest.TestCase):
   (self.repo/"VERSION").write_text("bad")
   with self.assertRaises(u.UpdateError):u.version(self.repo)
  def test_channel_enforcement(self):
-  (self.repo/"VERSION").write_text("1.0.0\n");manifest(self.repo)
+  (self.repo/"CHANNEL").write_text("develop\n");manifest(self.repo)
   with self.assertRaises(u.UpdateError):u.verify(self.repo)
   (self.repo/"CHANNEL").write_text("main\n");manifest(self.repo);u.verify(self.repo)
   (self.repo/"VERSION").write_text("1.0.0-rc.1\n");manifest(self.repo)
@@ -63,18 +63,19 @@ class Checks(unittest.TestCase):
   base=cache/"base";base.mkdir()
   with patch.object(u,"BASE",self.repo):
    u.archive(old,base);u.verify(base)
-   (self.repo/"VERSION").write_text("1.0.0-dev.4\n");manifest(self.repo)
+   (self.repo/"VERSION").write_text("1.0.1\n");manifest(self.repo)
    self.git("add",".");self.git("commit","-qm","next");new=self.git("rev-parse","HEAD")
    actual=u.git
    def fake(*args,**kwargs):
-    if args[0]=="fetch":return ""
+    if args[0]=="fetch":
+     self.assertEqual(args[-1],"refs/heads/main");return ""
     if args==("rev-parse","FETCH_HEAD"):return new
     return actual(*args,**kwargs)
    with patch.object(u,"git",fake):
     with contextlib.redirect_stderr(io.StringIO()): result=u.update(cache,base,old)
    self.assertEqual(result,cache/new)
    self.assertEqual(u.read_state(cache)["current"],new)
-   self.assertEqual(u.version(base),(1,0,0,0,3));self.assertEqual(u.version(result),(1,0,0,0,4))
+   self.assertEqual(u.version(base),(1,0,0,2,0));self.assertEqual(u.version(result),(1,0,1,2,0))
    self.assertEqual(u.cached(cache),(new,result))
    base.rename(cache/old)
    target=u.rollback(cache)
@@ -82,9 +83,10 @@ class Checks(unittest.TestCase):
    self.assertTrue(u.read_state(cache)["hold"])
    self.assertEqual(u.rollback(cache),cache/new)
    # New descendant but a lower version must be rejected, leaving pointer unchanged.
-   (self.repo/"VERSION").write_text("1.0.0-dev.2\n");manifest(self.repo);self.git("add",".");self.git("commit","-qm","old version");lower=self.git("rev-parse","HEAD")
+   (self.repo/"VERSION").write_text("1.0.0\n");manifest(self.repo);self.git("add",".");self.git("commit","-qm","old version");lower=self.git("rev-parse","HEAD")
    def fake2(*args,**kwargs):
-    if args[0]=="fetch":return ""
+    if args[0]=="fetch":
+     self.assertEqual(args[-1],"refs/heads/main");return ""
     if args==("rev-parse","FETCH_HEAD"):return lower
     return actual(*args,**kwargs)
    with patch.object(u,"git",fake2):

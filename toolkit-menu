@@ -5,7 +5,6 @@ VERSION=$(cat "$(dirname -- "${BASH_SOURCE[0]}")/VERSION")
 BUNDLE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 source "$BUNDLE/lib/bridge.sh"
 source "$BUNDLE/lib/module-install.sh"
-source "$BUNDLE/lib/operations.sh"
 INSTALLED=0
 MANAGE=0
 SOCAT=/usr/local/sbin/socat-manager-dual
@@ -19,6 +18,21 @@ run(){ if has "$1"; then "$@" 2>/dev/null || echo '無法讀取／需要權限';
 unit(){ if has systemctl && [[ -d /run/systemd/system ]]; then
   printf '%s: ' "$1"; systemctl is-active "$1" 2>/dev/null || true
 else printf '%s: systemd 不可用\n' "$1"; fi; }
+supported_platform(){
+  local os=$1 ver=$2 arch=$3 major minor
+  [[ "$ver" =~ ^([0-9]+)(\.([0-9]+))?$ ]] || return 1
+  major=${BASH_REMATCH[1]};minor=${BASH_REMATCH[3]:-0}
+  [[ "$arch" =~ ^(AMD64|ARM64|x86_64|aarch64|arm64)$ ]] &&
+    { { [[ "$os" == debian ]] && ((10#$major >= 12)); } ||
+      { [[ "$os" == ubuntu ]] && ((10#$major > 22 || (10#$major == 22 && 10#$minor >= 4))); }; }
+}
+host_supported(){
+  local os ver
+  [[ -r /etc/os-release ]] || return 1
+  os=$(sed -n 's/^ID=//p' /etc/os-release | head -1 | tr -d '"')
+  ver=$(sed -n 's/^VERSION_ID=//p' /etc/os-release | head -1 | tr -d '"')
+  supported_platform "$os" "$ver" "$(uname -m)"
+}
 platform(){
   local os=unknown ver=unknown arch provider=unknown p
   if [[ -r /etc/os-release ]]; then
@@ -33,15 +47,9 @@ platform(){
     case "$(cat /run/cloud-init/cloud-id)" in aws|ec2) provider=AWS;; oracle|oci) provider=Oracle;; esac
   fi
   printf '系統：%s %s | 架構：%s | 供應商線索：%s\n' "$os" "$ver" "$arch" "$provider"
-  local major minor
-  if [[ "$ver" =~ ^([0-9]+)(\.([0-9]+))?$ ]]; then
-    major=${BASH_REMATCH[1]}; minor=${BASH_REMATCH[3]:-0}
-    if [[ "$arch" =~ ^(AMD64|ARM64)$ ]] &&
-      { { [[ "$os" == debian ]] && ((10#$major >= 12)); } ||
-        { [[ "$os" == ubuntu ]] && ((10#$major > 22 || (10#$major == 22 && 10#$minor >= 4))); }; }; then
-      : # Supported platform: no redundant status line.
-    else echo '未符合目前整合目標；只讀診斷'; fi
-  else echo '未能驗證系統版本；只讀診斷'; fi
+  if ! supported_platform "$os" "$ver" "$arch"; then
+    echo '未符合目前整合目標或版本未知；只讀診斷'
+  fi
 }
 inventory(){
   local p found=0
@@ -57,29 +65,29 @@ source_info(){
   case "$1" in
     socat) echo '來源：bengame01/bens-airport-socat-manager main · v1.2.1'; echo '原指令：/usr/local/bin/boos socat；純列表：/usr/local/bin/boos socat --list'; echo '保留原入口及固定編號；啟動原互動菜單可能自動升級。';;
     ddns) echo '來源：bengame01/boos-ddns-manager develop · v1.0.0-dev.2；main 無安裝器'; echo '原指令：/usr/local/bin/boos-ddns；開啟原菜單可能自動升級。保留舊 DDNS。';;
-    ssh) echo '來源：bengame01/boos-ssh-root main · v1.0.0'; echo '原安裝器可能將全部來源帳號公鑰加入 root 並 reload SSH；此階段不執行。';;
+    ssh) echo '來源：bengame01/boos-ssh-root main · v1.0.0'; echo '原安裝器可能將全部來源帳號公鑰加入 root 並 reload SSH；正式核心版不執行。';;
   esac
 }
 menu(){
   printf '\nBOOS VPS Toolkit Extreme v%s | %s\n' "$VERSION" "$([[ $MANAGE == 1 ]] && echo MANAGE || echo DRY-RUN)"
   platform
-  if [[ $MANAGE == 1 ]]; then echo '02/03：未安裝且無舊設定時，揀選即開始安裝。'; fi
+  if [[ $MANAGE == 1 ]]; then echo '02：未安裝且無舊設定時，揀選即開始安裝。'; fi
   cat <<'MENU'
-01 SSH 登入及 ROOT 管理
+01 SSH 登入及 ROOT（唯讀）
 02 BOOS Socat 中轉管理
-03 BOOS DDNS 自動更新
-04 BBR + FQ 網絡優化（runtime / 還原）
-05 IPv4 / IPv6 網絡管理
-06 VPS 網絡延遲／速度測試
+03 BOOS DDNS 自動更新（唯讀）
+04 BBR + FQ 網絡優化（唯讀）
+05 IPv4 / IPv6 網絡（唯讀）
+06 VPS 網絡測速工具檢查（唯讀）
 07 CFPilot 固定出口（唯讀）
 08 ANTI-CC 防護（唯讀）
-09 Tailscale 網絡管理
-10 Cloudflare Tunnel 管理
-11 Komari 監控管理
+09 Tailscale 網絡（唯讀）
+10 Cloudflare Tunnel（唯讀）
+11 Komari 監控（唯讀）
 12 VPS 防火牆及端口（唯讀）
 13 Toolkit 版本回滾／備份狀態
 14 BOOS 工具統一升級
-15 全新 VPS 初始化
+15 全新 VPS 規劃（唯讀）
 16 已有 VPS 安全檢查
 17 BOOS Node Encryption 節點加密（唯讀）
 18 BOOS Network Optimizer 網絡優化（唯讀）
@@ -87,40 +95,23 @@ menu(){
 MENU
 }
 manage_action(){
-  local module=$1 account ack
+  local module=$1
   shift
-  if [[ $module == ssh ]]; then
-    echo 'SSH 安裝：將來源帳號全部公鑰加入 root，並 reload SSH。確保後備登入已驗證。'
-    if (($# == 0)); then read -r -p '來源帳號 [ubuntu/admin]: ' account || return 2
-    elif (($# == 1)); then account=$1
-    else return 2; fi
-    [[ $account == ubuntu || $account == admin ]] || return 2
-    read -r -p '確認已檢查全部公鑰及後備登入，輸入 SSH-ROOT-KEYS：' ack || return 2
-    [[ $ack == SSH-ROOT-KEYS ]] || { echo '已取消'; return 2; }
-    bridge_dispatch '' "$BUNDLE" ssh "$account"
-  else
-    module_open "$BUNDLE" "$module" "$@"
-  fi
+  [[ $module == socat ]] || { echo '正式核心版：此項只提供唯讀診斷。'; return 2; }
+  module_open "$BUNDLE" "$module" "$@"
 }
 action(){
   local op
   if [[ $MANAGE == 1 ]]; then
     case "$1" in
-      01|1|ssh) manage_action ssh; return $?;;
       02|2|socat) manage_action socat; return $?;;
-      03|3|ddns) manage_action ddns; return $?;;
-      04|4|bbr) bbr_menu; return $?;;
-      06|6|speed) network_probe; return $?;;
-      09|9|tailscale) service_menu tailscale; return $?;;
-      10|tunnel) service_menu tunnel; return $?;;
-      11|komari) service_menu komari; return $?;;
       13|backup) if [[ $INSTALLED == 1 ]]; then echo "1. 回滾 Toolkit 版本（不改其他配置）  0. 返回"; read -r -p "選項：" op || return 2; if [[ $op == 1 ]]; then /bin/bash /opt/boos-vps-toolkit/boos --installed rollback; fi; return $?; fi;;
     esac
   fi
   case "$1" in
     1|01|ssh) source_info ssh; echo '可讀取帳號是否存在（不讀公鑰）：'; for u in ubuntu admin root; do if getent passwd "$u" >/dev/null; then echo "$u: 存在"; fi; done; unit ssh.service; unit sshd.service;;
     2|02|socat) source_info socat; printf '管理器：%s\n' "$(marker "$SOCAT")"; printf '固定編號索引：%s\n' "$(marker /etc/bens-socat-dual/relay-ids.v1)"; echo '預設不執行原管理器；隔離管理模式支援原功能。';;
-    3|03|ddns) source_info ddns; printf '管理器：%s\n' "$(marker "$DDNS")"; unit boos-ddns-manager.timer; unit boos-ddns-manager.service; echo '預設不讀 Token、不呼叫 DNS API；隔離管理模式支援原功能。';;
+    3|03|ddns) source_info ddns; printf '管理器：%s\n' "$(marker "$DDNS")"; unit boos-ddns-manager.timer; unit boos-ddns-manager.service; echo '正式核心版不讀 Token、不呼叫 DNS API、不安裝或啟動 DDNS。';;
     4|04|bbr) run sysctl net.ipv4.tcp_congestion_control net.ipv4.tcp_available_congestion_control net.core.default_qdisc; run tc qdisc show; echo '歷史 v2.1 已核對；完整唯讀評估：boos network-assessment。';;
     5|05|ip|ipv6) run ip -brief -4 address show; run ip -brief -6 address show; run ip -4 route show default; run ip -6 route show default;;
     6|06|speed) for p in iperf3 speedtest ping; do if has "$p"; then echo "$p: 已發現"; else echo "$p: 未發現"; fi; done; echo '不主動發送測速流量。';;
@@ -166,32 +157,21 @@ action(){
       bridge_file_sha "$BUNDLE/vendor/audit.sh" 5fd792600c202e4cbc4d8abf25d9884d0e8e8e9dfc24ecf1f4828cf21a34a9a2 || return 3
       bash "$BUNDLE/vendor/audit.sh" --passive;;
     --version) echo "$VERSION";;
-    -h|--help) echo '用法：bash boos [ssh|socat|ddns|bbr|ip|speed|cfpilot|anti-cc|tailscale|tunnel|komari|firewall|backup|update|init|audit|node-encryption|network-optimizer|--dry-run|--version]'; echo 'rollback 為 Toolkit 版本回滾；預設唯讀；另有 network-assessment、full-audit。--manage 僅供另行批准嘅隔離測試機。';;
+    -h|--help) echo '用法：bash boos [ssh|socat|ddns|bbr|ip|speed|cfpilot|anti-cc|tailscale|tunnel|komari|firewall|backup|update|init|audit|node-encryption|network-optimizer|--dry-run|--version]'; echo 'rollback 為 Toolkit 版本回滾；只有經安裝嘅 root 互動管理模式開放 Socat；其餘為唯讀，另有 network-assessment、full-audit。';;
     *) echo '未知選項或不允許嘅參數；請重新輸入。' >&2; return 2;;
   esac
 }
 if [[ ${1:-} == --installed ]]; then
   shift
   INSTALLED=1
-  if [[ $EUID == 0 && -t 0 && -t 1 ]]; then
+  if [[ $EUID == 0 && -t 0 && -t 1 ]] && host_supported; then
     MANAGE=1
-    echo '管理模式：01–04、06、09–11、13 可選擇管理功能；02/03 揀選即安裝缺少的工具；其他變更仍需確認。其餘唯讀。'
-    case "${1:-}" in socat|ddns|ssh) tool=$1; shift; manage_action "$tool" "$@"; exit $?;; esac
+    echo '正式核心版：Socat 按需安裝及管理；Toolkit 更新／回滾；其他功能保持唯讀。'
+    case "${1:-}" in socat) tool=$1; shift; manage_action "$tool" "$@"; exit $?;; esac
   fi
 fi
 if [[ ${1:-} == --manage ]]; then
-  shift
-  if [[ $EUID != 0 || ! -t 0 || ! -t 1 ]]; then
-    echo 'BLOCK: 只允許 root 互動終端，且須已批准嘅隔離測試機。' >&2; exit 2
-  fi
-  echo '注意：原有工具可自動升級，變更配置或重啟其服務。此非正式部署。'
-  read -r -p '已獨立確認係非生產測試機？輸入 ISOLATED-TEST：' ack || exit 2
-  [[ $ack == ISOLATED-TEST ]] || exit 2
-  MANAGE=1
-  if (($#)); then
-    tool=$1; shift
-    case "$tool" in socat|ddns|ssh) manage_action "$tool" "$@"; exit $?;; *) exit 2;; esac
-  fi
+  echo '請使用已安裝的 boos 管理入口；不再提供開發預覽管理模式。' >&2; exit 2
 fi
 if (($#)); then
   if (($# != 1)); then echo '此版本只接受單一唯讀選項。' >&2; exit 2; fi

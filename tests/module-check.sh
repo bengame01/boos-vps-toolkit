@@ -22,12 +22,12 @@ module_markers(){ [[ $markers == 1 ]]; }
 module_install(){ events+=("install:$1"); return "$fail"; }
 module_open "$d" socat </dev/null
 [[ "${events[*]}" == 'install:socat open:socat' ]];pass 'fresh Socat selection installs and opens without input'
-events=();module_open "$d" ddns </dev/null
-[[ "${events[*]}" == 'install:ddns open:ddns' ]];pass 'fresh DDNS selection installs and opens without input'
+events=();if module_open "$d" ddns </dev/null;then exit 1;fi
+[[ ${#events[@]} == 0 ]];pass 'DDNS install blocked in stable core'
 events=();installed=1;module_open "$d" socat </dev/null
 [[ "${events[*]}" == 'open:socat' ]];pass 'existing tools open with no reinstallation'
 events=();installed=0;markers=1
-if module_open "$d" ddns </dev/null;then exit 1;fi
+if module_open "$d" socat </dev/null;then exit 1;fi
 [[ ${#events[@]} == 0 ]];pass 'old configuration blocks auto install'
 markers=0
 if module_open "$d" socat --list </dev/null;then exit 1;fi

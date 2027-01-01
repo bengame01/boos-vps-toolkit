@@ -2,7 +2,7 @@ name: BOOS Release Check
 
 on:
   push:
-    branches: [develop]
+    branches: [develop, main]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -32,7 +32,17 @@ jobs:
           find . -type f -name '*.sh' -exec bash -n {} \;
 
       - name: Python syntax check
-        run: python3 -m compileall -q .
+        run: |
+          python3 -B -c 'import ast,pathlib; [ast.parse(p.read_text(), filename=str(p)) for p in pathlib.Path(".").rglob("*.py") if ".git" not in p.parts]'
+          python3 -B -c 'import updater; updater.verify(updater.BASE)'
 
       - name: Python unit tests
-        run: python3 -m unittest discover -s tests -v
+        run: python3 -B -m unittest discover -s tests -v
+
+      - name: Shell isolation tests
+        run: |
+          bash tests/check.sh
+          bash tests/bridge-check.sh
+          bash tests/module-check.sh
+          bash tests/operations-check.sh
+          bash tests/stable-scope.sh
