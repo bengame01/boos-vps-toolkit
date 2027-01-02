@@ -92,7 +92,7 @@ menu(){
 17 BOOS Node Encryption 節點加密（唯讀）
 18 BOOS Network Optimizer 網絡優化（唯讀）
 19. 完全解除安裝
-00 退出
+00. 完全退出 Toolkit
 MENU
 }
 ssh_root_menu(){ /usr/bin/python3 -B "$BUNDLE/lib/ssh-root.py"; }
@@ -115,7 +115,7 @@ action(){
       02|2|socat) manage_action socat; return $?;;
       03|3|ddns) manage_action ddns; return $?;;
       19|uninstall) manage_action uninstall; return $?;;
-      13|backup) if [[ $INSTALLED == 1 ]]; then echo "1. 回滾 Toolkit 版本（不改其他配置）  0. 返回"; read -r -p "選項：" op || return 2; if [[ $op == 1 ]]; then /bin/bash /opt/boos-vps-toolkit/boos --installed rollback; fi; return $?; fi;;
+      13|backup) if [[ $INSTALLED == 1 ]]; then echo "1. 回滾 Toolkit 版本（不改其他配置）  0. 返回選單  00. 完全退出 Toolkit"; read -r -p "選項：" op || return 2; case "$op" in 00) return 90;; 0) return 0;; 1) /bin/bash /opt/boos-vps-toolkit/boos --installed rollback; return $?;; *) return 2;; esac; fi;;
     esac
   fi
   case "$1" in
@@ -172,13 +172,16 @@ action(){
     *) echo '未知選項或不允許嘅參數；請重新輸入。' >&2; return 2;;
   esac
 }
+if [[ -t 0 && -t 1 ]]; then
+  trap 'printf "\n"; exit 130' INT
+fi
 if [[ ${1:-} == --installed ]]; then
   shift
   INSTALLED=1
   if [[ $EUID == 0 && -t 0 && -t 1 ]] && host_supported; then
     MANAGE=1
     echo '正式版：SSH、Socat、DDNS dev.2 管理；Toolkit 更新／回滾／解除安裝；其他功能保持唯讀。'
-    case "${1:-}" in socat|ssh|ddns|uninstall) tool=$1; shift; manage_action "$tool" "$@"; exit $?;; esac
+    case "${1:-}" in socat|ssh|ddns|uninstall) tool=$1; shift; manage_action "$tool" "$@"; rc=$?; [[ $rc == 90 ]] && rc=0; exit "$rc";; esac
   fi
 fi
 if [[ ${1:-} == --manage ]]; then
@@ -186,15 +189,24 @@ if [[ ${1:-} == --manage ]]; then
 fi
 if (($#)); then
   if (($# != 1)); then echo '此版本只接受單一唯讀選項。' >&2; exit 2; fi
-  action "$1"; exit $?
+  action "$1"; rc=$?; [[ $rc == 90 ]] && rc=0; exit "$rc"
 fi
 if [[ ! -t 0 ]]; then menu; exit 0; fi
 while true; do
   menu
   read -r -p '請輸入功能編號：' choice || exit 0
-  case "$choice" in 0|00) exit 0;; esac
-  if action "$choice"; then
-    if [[ $MANAGE == 1 && ( $choice == 19 || $choice == uninstall ) ]]; then exit 0; fi
+  case "$choice" in 00) exit 0;; 0) continue;; esac
+  action "$choice"; rc=$?
+  case "$rc" in 90) exit 0;; 130) exit 130;; esac
+  if [[ $MANAGE == 1 ]]; then
+    case "$choice" in
+      19|uninstall) [[ $rc == 0 ]] && exit 0; [[ $rc == 4 ]] && continue;;
+      01|1|ssh|02|2|socat|03|3|ddns|13|backup) [[ $rc == 0 ]] && continue;;
+    esac
   fi
-  read -r -p '按 Enter 返回選單…' _ || exit 0
+  while true; do
+    printf '\n0. 返回選單\n00. 完全退出 Toolkit\n'
+    read -r -p '選項（Enter 返回選單）：' navigation || exit 0
+    case "$navigation" in 00) exit 0;; 0|'') break;; esac
+  done
 done
