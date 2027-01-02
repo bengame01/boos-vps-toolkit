@@ -26,6 +26,32 @@ module_ddns_install "$d" </dev/null
 : > "$DDNS_TEST_LOG"; DDNS_FAIL=1
 rc=0; module_ddns_install "$d" </dev/null || rc=$?
 [[ $rc == 19 && $(cat "$DDNS_TEST_LOG") == --dry-run ]];pass 'failed DDNS preflight never installs'
+# Check bundled installer integrity and phase ordering; no real install.
+(
+ source lib/bridge.sh
+ bundle=$PWD
+ phases=()
+ bash(){ phases+=("$*"); [[ ${FAIL_PHASE:-} != "${2:-}" ]]; }
+ module_socat_install "$bundle"
+ [[ ${#phases[@]} == 4 && "${phases[1]}" == *--verify-archive && "${phases[2]}" == *--dry-run && "${phases[3]}" == *--install ]]
+ phases=();FAIL_PHASE=--verify-archive
+ if module_socat_install "$bundle"; then exit 1; fi
+ [[ ${#phases[@]} == 2 ]]
+ phases=();FAIL_PHASE=
+ mkdir -p "$d/vendor/socat"; printf tampered > "$d/vendor/socat/install-dual.sh"
+ if module_socat_install "$d"; then exit 1; fi
+ [[ ${#phases[@]} == 0 ]]
+);pass 'bundled Socat integrity and archive preflight before install'
+(
+ bundle=$PWD
+ upgrades=0
+ module_socat_install(){ upgrades=$((upgrades+1)); }
+ module_socat_version(){ echo "$CURRENT"; }
+ CURRENT=1.2.1; module_socat_update "$bundle"; [[ $upgrades == 1 ]]
+ CURRENT=1.2.3; module_socat_update "$bundle"; [[ $upgrades == 1 ]]
+ CURRENT=1.3.0; module_socat_update "$bundle"; [[ $upgrades == 1 ]]
+ CURRENT=unknown; if module_socat_update "$bundle";then exit 1;fi; [[ $upgrades == 1 ]]
+);pass 'only older numeric Socat versions trigger bundled update'
 # A verified Toolkit shim must not trip the upstream Socat PATH guard.
 mkdir -p "$d/usr/local/sbin"
 shim="$d/usr/local/sbin/boos"

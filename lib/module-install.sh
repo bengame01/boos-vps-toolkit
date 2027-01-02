@@ -24,31 +24,37 @@ module_ddns_install(){
  bash "$bundle/vendor/ddns/install.sh" --dry-run || return $?
  bash "$bundle/vendor/ddns/install.sh" --install
 }
+# Both fresh install and known-version upgrade use the verified bundled installer.
+# No network fetch of an installer. A fresh install may still need APT dependencies.
+module_socat_install(){
+ local bundle=$1 installer="$1/vendor/socat/install-dual.sh"
+ bridge_file_sha "$installer" 5d84991eadd67cdf6c97f50680e52969a0f015cba9dad73deeccf3df4098d10d || { echo 'Socat 內置安裝器校驗失敗。'; return 3; }
+ bash -n "$installer" || return $?
+ bash "$installer" --verify-archive || return $?
+ bash "$installer" --dry-run || return $?
+ bash "$installer" --install
+}
+module_socat_version(){ /usr/local/sbin/socat-manager-dual --version; }
+module_socat_update(){
+ local bundle=$1 current wanted
+ current=$(module_socat_version) || return 3
+ wanted=$(cat "$bundle/vendor/socat/VERSION") || return 3
+ [[ $current =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && $wanted =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || return 3
+ [[ $current != "$wanted" && $(printf '%s\n' "$current" "$wanted" | sort -V | head -1) == "$current" ]] || return 0
+ echo "Socat 內置版本升級：$current → $wanted"
+ module_socat_install "$bundle"
+}
 module_install(){
- local module=$1 bundle=${2:-} tmp rc=0
+ local module=$1 bundle=${2:-}
  [[ $EUID == 0 && -t 0 && -t 1 && -d /run/systemd/system ]] || { echo '需 root 互動終端及 systemd'; return 2; }
  module_markers '' "$module" && { echo '有舊檔案或設定線索，拒絕自動覆蓋；請檢查原工具。'; return 3; }
  case "$module" in
-  socat) echo '將安裝原版 Socat v1.2.2 管理器及必要依賴；不新增轉發規則。';;
+  socat) echo '將安裝內置 Socat v1.2.3 管理器及必要依賴；不新增轉發規則。'; module_socat_install "$bundle";;
   ddns)
    echo '將安裝已核對 DDNS v1.0.0-dev.2；建立空設定及獨立 timer，不新增任何 DNS 記錄。'
-   module_ddns_install "$bundle"
-   return $?;;
+   module_ddns_install "$bundle";;
   *) return 2;;
  esac
- tmp=$(mktemp -d) || return 3
- (
-  set -euo pipefail
-  cd "$tmp" || exit $?
-    curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/bengame01/bens-airport-socat-manager/b6989b3d7060e2d528b05968402c17118b96ee31/install-dual.sh -o install-dual.sh || exit $?
-    printf '%s\n' '08e6ad339841d3d73564861c8e23638888a22d68835ea8242690c1aee8eb9c99  install-dual.sh' | sha256sum -c - || exit $?
-    bash -n install-dual.sh || exit $?
-    bash install-dual.sh --dry-run || exit $?
-    bash install-dual.sh || exit $?
- ) || rc=$?
- rm -rf -- "$tmp"
- if ((rc)); then echo '原安裝器未完成；保留原錯誤輸出，請核對是否需要原工具回滾。'; fi
- return "$rc"
 }
 
 # Explicit menu/CLI selection of a module is the installation request.
@@ -79,6 +85,9 @@ module_open(){
  local PATH=$PATH
  if [[ $module == socat ]]; then module_socat_path; fi
  if bridge_plan '' "$bundle" "$module" "$@"; then
+   if [[ $module == socat && $# == 0 && $EUID == 0 && -t 0 && -t 1 ]]; then
+     module_socat_update "$bundle" || echo '內置升級未完成，保留原管理器，由原選單檢查更新。'
+   fi
    bridge_exec "${BRIDGE_CMD[@]}"
  elif (($# == 0)) && ! module_markers '' "$module"; then
    module_install "$module" "$bundle" || return $?
