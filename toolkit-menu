@@ -63,7 +63,7 @@ inventory(){
 }
 source_info(){
   case "$1" in
-    socat) echo '來源：bengame01/bens-airport-socat-manager main · v1.2.2'; echo '原指令：/usr/local/bin/boos socat；純列表：/usr/local/bin/boos socat --list'; echo '保留原入口及固定編號；啟動原互動菜單可能自動升級。';;
+    socat) echo '來源：bengame01/bens-airport-socat-manager main · v1.2.3（內置）'; echo '原指令：/usr/local/bin/boos socat；純列表：/usr/local/bin/boos socat --list'; echo '保留原入口及固定編號；啟動原互動菜單可能自動升級。';;
     ddns) echo '來源：bengame01/boos-ddns-manager develop · v1.0.0-dev.2；main 無安裝器'; echo '原指令：/usr/local/bin/boos-ddns；開啟原菜單可能自動升級。保留舊 DDNS。';;
     ssh) echo '來源：bengame01/boos-ssh-root main · v1.0.0'; echo 'SSH Root 管理只選取一個已核實公鑰；明確唯讀模式不執行。';;
   esac
