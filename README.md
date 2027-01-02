@@ -1,5 +1,5 @@
-# BOOS VPS Toolkit Extreme v1.0.0-dev.5 — ANTI-CC feature preview
-**BOOS ANTI-CC v1.0.0-dev.1** · 獨立 feature/anti-cc-dev1 · 不部署正式 VPS。
+# BOOS VPS Toolkit Extreme v1.0.0-dev.6 — ANTI-CC-03 preview
+**BOOS ANTI-CC v1.0.0-dev.2** · 獨立 feature/anti-cc-03-monitor · 不部署正式 VPS。
 
 本分支基於 develop dev.4；版本與更新快取獨立。禁止 install.sh --install，
 新功能只供本機／已批准的隔離測試環境預覽，不會更新正式 main 或 develop。
@@ -7,7 +7,7 @@
 
 ## 取得及唯讀測試
 ```bash
-git clone --branch feature/anti-cc-dev1 --single-branch https://github.com/bengame01/boos-vps-toolkit.git
+git clone --branch feature/anti-cc-03-monitor --single-branch https://github.com/bengame01/boos-vps-toolkit.git
 cd boos-vps-toolkit
 sha256sum -c SHA256SUMS
 bash ./boos --no-auto-update anti-cc
@@ -18,6 +18,9 @@ python3 -B tests/test_anti_cc.py
 LEVEL 0 預設、無選定端口、只讀監聽及統計；任何配置修改只寫當前用戶私人預覽狀態。
 不執行 nft 套用、Fail2ban 安裝、服務重啟或中轉設定修改。
 [ANTI-CC 開發及驗收文件](modules/anti-cc/README.md)
+
+## ANTI-CC-03
+[持續監測測試與限制](modules/anti-cc/MONITOR03.md)。只讀主機指標，無自動封鎖、無 daemon。
 
 ## 原 dev.4 工具功能（歷史說明）
 以下係 develop 原功能描述，並非要求在本 feature 分支安裝或執行其管理功能。
