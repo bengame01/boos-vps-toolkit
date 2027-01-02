@@ -29,7 +29,7 @@ module_install(){
  [[ $EUID == 0 && -t 0 && -t 1 && -d /run/systemd/system ]] || { echo '需 root 互動終端及 systemd'; return 2; }
  module_markers '' "$module" && { echo '有舊檔案或設定線索，拒絕自動覆蓋；請檢查原工具。'; return 3; }
  case "$module" in
-  socat) echo '將安裝原版 Socat v1.2.1 管理器及必要依賴；不新增轉發規則。';;
+  socat) echo '將安裝原版 Socat v1.2.2 管理器及必要依賴；不新增轉發規則。';;
   ddns)
    echo '將安裝已核對 DDNS v1.0.0-dev.2；建立空設定及獨立 timer，不新增任何 DNS 記錄。'
    module_ddns_install "$bundle"
@@ -40,8 +40,8 @@ module_install(){
  (
   set -euo pipefail
   cd "$tmp" || exit $?
-    curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/bengame01/bens-airport-socat-manager/2dfef88a34974fce624efeb2bacbe5c36cf0e7ce/install-dual.sh -o install-dual.sh || exit $?
-    printf '%s\n' '0edd14cc61ba40350cc455ab1dfcf68306c977c6a21719c8e8fb4e72645ee643  install-dual.sh' | sha256sum -c - || exit $?
+    curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/bengame01/bens-airport-socat-manager/b6989b3d7060e2d528b05968402c17118b96ee31/install-dual.sh -o install-dual.sh || exit $?
+    printf '%s\n' '08e6ad339841d3d73564861c8e23638888a22d68835ea8242690c1aee8eb9c99  install-dual.sh' | sha256sum -c - || exit $?
     bash -n install-dual.sh || exit $?
     bash install-dual.sh --dry-run || exit $?
     bash install-dual.sh || exit $?

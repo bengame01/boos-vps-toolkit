@@ -38,7 +38,7 @@ boos
 
 ## 管理與自動更新
 
-- 02 Socat：已安裝且通過固定 launcher 完整性及路徑檢查，直接進入原工具；完全無舊設定線索才下載固定 upstream v1.2.1 安裝器，驗證 SHA256、Dry Run 後按需安裝，成功後開啟原選單。不要求輸入 YES 或 INSTALL。保留原有規則編號、設定及上游自動更新；未知 launcher 或舊設定阻擋覆蓋，需人工核對。安裝可能增加必要依賴及原工具服務。
+- 02 Socat：已安裝且通過固定 launcher 完整性及路徑檢查，直接進入原工具；完全無舊設定線索才下載固定 upstream v1.2.2 安裝器，驗證 SHA256、Dry Run 後按需安裝，成功後開啟原選單。不要求輸入 YES 或 INSTALL。保留原有規則編號、設定及上游自動更新；未知 launcher 或舊設定阻擋覆蓋，需人工核對。安裝可能增加必要依賴及原工具服務。
 - 03 DDNS：內置原版 [v1.0.0-dev.2](https://github.com/bengame01/boos-ddns-manager/tree/e3c5b0d8ec502e2a3ae2503da8e60f7535204060)。已安裝且程式及 launcher 與核對版本相符時直接進入原選單；完全無舊安裝線索時，選擇 03 會先 Dry Run 再按需安裝（不需輸入 YES 或 INSTALL）。安裝只建立空設定及獨立 timer，不新增 DNS 記錄；需自行設定域名及 Token。舊版或未知／已改動程式不覆蓋，仍可使用原獨立入口。原本 DNS 定時更新及軟件 develop 自動更新保留；若上游更新改變已核對程式，Toolkit 會拒絕轉接直到重新核對。DDNS 本身仍屬開發版，實際 DNS 寫入、升級及重啟恢復未驗收。
 - 正常 root 互動 Bash 輸入 `boos` 會自動檢查 main，只接受正式版本及向前 Git 歷史；失敗保留已驗證版本。
 - `boos upgrade` 手動更新；`boos rollback` 返回前一個已驗證正式版本並暫停自動更新，手動 upgrade 恢復。未有上一個正式更新時無版本可回滾。兩者只管理 Toolkit 版本。
