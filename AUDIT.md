@@ -91,3 +91,6 @@ Toolkit 自身互動選單分開 0（返回）及 00（退出）；SSH Root、�
 # v1.0.7 · 內置 Socat
 
 內置 Socat v1.2.3 經 SHA256、archive 校驗及 Dry Run 安裝。已有中轉僅升級管理器，拒絕未知版本，非互動／列表／no-auto-update 不升級；不重啟中轉。
+
+# v1.0.8 · 04 BBR/fq 管理
+基於當前 main v1.0.7 7056c4891530e2c70a6912679cd671aa83aadb1a，保留 v1.0.6 導航與 v1.0.7 內置 Socat 1.2.3。第04項加入獨立 root 互動管理、兩個核心預設值回讀、必要時 modprobe tcp_bbr、永久自家設定檔、衝突檢查、原 runtime 快照、promotion 與回滾；不改既有介面 qdisc、不執行 sysctl --system、不重啟服務、不自動配置。未知舊 BBR 快照阻止變更；未完成 BBR 交易阻止卸載，已套用網絡設定及回滾記錄保留。回滾不卸載模組。實際 kernel、開機持久化、雲端及 ARM64 實機待驗證。239 項隔離檢查（39+21+22+12+22+91+32），未部署 VPS。

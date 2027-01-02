@@ -8,7 +8,7 @@ calls=()
 module_open(){ calls+=("open:$2"); }
 ssh_root_menu(){ calls+=("open:ssh"); }
 uninstall_menu(){ calls+=("open:uninstall"); }
-bbr_menu(){ calls+=("MUTATION:bbr");return 99; }
+bbr_menu(){ calls+=("open:bbr"); }
 network_probe(){ calls+=("NETWORK:probe");return 99; }
 service_menu(){ calls+=("MUTATION:service");return 99; }
 bridge_dispatch(){ calls+=("MUTATION:bridge");return 99; }
@@ -25,7 +25,11 @@ action 03
 [[ "${calls[*]}" == open:ddns ]] || exit 1
 echo "PASS DDNS selected"
 calls=()
-for i in 04 05 06 07 08 09 10 11 12 15 16 17 18; do
+action 04
+[[ "${calls[*]}" == open:bbr ]] || exit 1
+echo "PASS BBR selected"
+calls=()
+for i in 05 06 07 08 09 10 11 12 15 16 17 18; do
  action "$i" >/dev/null
  [[ ${#calls[@]} == 0 ]] || exit 1
  echo "PASS $i read-only even in manage mode"

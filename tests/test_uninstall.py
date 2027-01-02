@@ -41,6 +41,15 @@ class Tests(unittest.TestCase):
   self.assertEqual(list((self.root/"opt").iterdir()),[])
   self.assertEqual({p:p.read_bytes() for p in self.files},self.baseline)
   self.assertEqual(j.read_bytes(),old)
+ def test_pending_bbr_blocks(self):
+  state=self.root/"var/lib/boos-toolkit-bbr";state.mkdir(mode=0o700)
+  j=state/"transaction.json";j.write_text('{"phase":"pending"}');j.chmod(0o600)
+  with self.assertRaises(ValueError):self.remove()
+  self.assertTrue(self.base.exists());self.assertTrue(j.exists())
+ def test_applied_bbr_preserved(self):
+  state=self.root/"var/lib/boos-toolkit-bbr";state.mkdir(mode=0o700)
+  j=state/"transaction.json";j.write_text('{"phase":"applied"}');j.chmod(0o600)
+  self.remove();self.assertEqual(json.loads(j.read_text())["phase"],"applied")
  def test_pending_ssh_blocks(self):
   self.journal("pending")
   with self.assertRaises(ValueError):self.remove()

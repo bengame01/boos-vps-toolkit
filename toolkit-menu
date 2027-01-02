@@ -76,7 +76,7 @@ menu(){
 01 SSH 登入及 ROOT 管理
 02 BOOS Socat 中轉管理
 03 BOOS DDNS 自動更新（dev.2）
-04 BBR + FQ 網絡優化（唯讀）
+04 BBR + FQ 網絡優化
 05 IPv4 / IPv6 網絡（唯讀）
 06 VPS 網絡測速工具檢查（唯讀）
 07 CFPilot 固定出口（唯讀）
@@ -96,6 +96,7 @@ menu(){
 MENU
 }
 ssh_root_menu(){ /usr/bin/python3 -B "$BUNDLE/lib/ssh-root.py"; }
+bbr_menu(){ /usr/bin/python3 -B "$BUNDLE/lib/bbr.py"; }
 uninstall_menu(){ /usr/bin/python3 -B "$BUNDLE/lib/uninstall.py"; }
 manage_action(){
   local module=$1
@@ -103,6 +104,7 @@ manage_action(){
   case "$module" in
     socat) BOOS_TOOLKIT_NAV=1 module_open "$BUNDLE" "$module" "$@";;
     ddns) module_open "$BUNDLE" "$module" "$@";;
+    bbr) (($#==0)) || return 2; bbr_menu;;
     ssh) (($#==0)) || return 2; ssh_root_menu;;
     uninstall) (($#==0)) && [[ $INSTALLED == 1 ]] || return 2; uninstall_menu;;
     *) echo '此項只提供唯讀診斷。'; return 2;;
@@ -115,6 +117,7 @@ action(){
       01|1|ssh) manage_action ssh; return $?;;
       02|2|socat) manage_action socat; return $?;;
       03|3|ddns) manage_action ddns; return $?;;
+      04|4|bbr) manage_action bbr; return $?;;
       19|uninstall) manage_action uninstall; return $?;;
       13|backup) if [[ $INSTALLED == 1 ]]; then echo "1. 回滾 Toolkit 版本（不改其他配置）  0. 返回選單  00. 完全退出 Toolkit"; read -r -p "選項：" op || return 2; case "$op" in 00) return 90;; 0) return 0;; 1) /bin/bash /opt/boos-vps-toolkit/boos --installed rollback; return $?;; *) return 2;; esac; fi;;
     esac
@@ -169,7 +172,7 @@ action(){
       bridge_file_sha "$BUNDLE/vendor/audit.sh" 5fd792600c202e4cbc4d8abf25d9884d0e8e8e9dfc24ecf1f4828cf21a34a9a2 || return 3
       bash "$BUNDLE/vendor/audit.sh" --passive;;
     --version) echo "$VERSION";;
-    -h|--help) echo '用法：bash boos [ssh|socat|ddns|bbr|ip|speed|cfpilot|anti-cc|tailscale|tunnel|komari|firewall|backup|update|init|audit|node-encryption|network-optimizer|uninstall|--dry-run|--version]'; echo 'rollback 為 Toolkit 版本回滾；只有經安裝嘅 root 互動管理模式開放 SSH 公鑰管理、Socat 及 DDNS dev.2；其餘為唯讀，另有 network-assessment、full-audit。';;
+    -h|--help) echo '用法：bash boos [ssh|socat|ddns|bbr|ip|speed|cfpilot|anti-cc|tailscale|tunnel|komari|firewall|backup|update|init|audit|node-encryption|network-optimizer|uninstall|--dry-run|--version]'; echo 'rollback 為 Toolkit 版本回滾；只有經安裝嘅 root 互動管理模式開放 SSH 公鑰管理、Socat、DDNS dev.2 及 BBR/fq；其餘為唯讀，另有 network-assessment、full-audit。';;
     *) echo '未知選項或不允許嘅參數；請重新輸入。' >&2; return 2;;
   esac
 }
@@ -181,8 +184,8 @@ if [[ ${1:-} == --installed ]]; then
   INSTALLED=1
   if [[ $EUID == 0 && -t 0 && -t 1 ]] && host_supported; then
     MANAGE=1
-    echo '正式版：SSH、Socat、DDNS dev.2 管理；Toolkit 更新／回滾／解除安裝；其他功能保持唯讀。'
-    case "${1:-}" in socat|ssh|ddns|uninstall) tool=$1; shift; manage_action "$tool" "$@"; rc=$?; [[ $rc == 90 ]] && rc=0; exit "$rc";; esac
+    echo '正式版：SSH、Socat、DDNS dev.2、BBR/fq 管理；Toolkit 更新／回滾／解除安裝；其他功能保持唯讀。'
+    case "${1:-}" in socat|ssh|ddns|bbr|uninstall) tool=$1; shift; manage_action "$tool" "$@"; rc=$?; [[ $rc == 90 ]] && rc=0; exit "$rc";; esac
   fi
 fi
 if [[ ${1:-} == --manage ]]; then
@@ -202,7 +205,7 @@ while true; do
   if [[ $MANAGE == 1 ]]; then
     case "$choice" in
       19|uninstall) [[ $rc == 0 ]] && exit 0; [[ $rc == 4 ]] && continue;;
-      01|1|ssh|02|2|socat|03|3|ddns|13|backup) [[ $rc == 0 ]] && continue;;
+      01|1|ssh|02|2|socat|03|3|ddns|04|4|bbr|13|backup) [[ $rc == 0 ]] && continue;;
     esac
   fi
   while true; do

@@ -1,4 +1,4 @@
-# BOOS VPS Toolkit Extreme v1.0.7 — 正式核心版
+# BOOS VPS Toolkit Extreme v1.0.8 — 正式核心版
 
 ## SSH Root（01）
 獨立 BOOS SSH Root v1.0.0 已由用戶確認 AWS Lightsail Debian 13 登入成功。整合版採用不同、較保守的實作；實際 Oracle/AWS 整合測試仍未獨立完成，請先在測試機使用。
@@ -40,6 +40,7 @@ boos
 
 - 02 Socat：已安裝且通過固定 launcher 完整性及路徑檢查，直接進入原工具；完全無舊設定線索才使用內置已核對 Socat v1.2.3 安裝器，驗證 SHA256、內嵌 archive 及 Dry Run 後按需安裝；已安裝的已知舊版在進入 02 時可從內置版本升級，保留原本上游獨立自動更新，成功後開啟原選單。不要求輸入 YES 或 INSTALL。保留原有規則編號、設定及上游自動更新；未知 launcher 或舊設定阻擋覆蓋，需人工核對。安裝可能增加必要依賴及原工具服務。
 - 03 DDNS：內置原版 [v1.0.0-dev.2](https://github.com/bengame01/boos-ddns-manager/tree/e3c5b0d8ec502e2a3ae2503da8e60f7535204060)。已安裝且程式及 launcher 與核對版本相符時直接進入原選單；完全無舊安裝線索時，選擇 03 會先 Dry Run 再按需安裝（不需輸入 YES 或 INSTALL）。安裝只建立空設定及獨立 timer，不新增 DNS 記錄；需自行設定域名及 Token。舊版或未知／已改動程式不覆蓋，仍可使用原獨立入口。原本 DNS 定時更新及軟件 develop 自動更新保留；若上游更新改變已核對程式，Toolkit 會拒絕轉接直到重新核對。DDNS 本身仍屬開發版，實際 DNS 寫入、升級及重啟恢復未驗收。
+- 04 BBR/fq：選擇即時或永久啟用，明確數字確認後先備份兩個 runtime 核心預設值；核心不支援時按需嘗試載入 tcp_bbr，失敗停止。永久設定只新增自家 sysctl.d / modules-load.d 文件，已存在匹配的配置不重複建立；衝突或未知文件不覆蓋。讀回驗證、失敗回復、手動原值還原與 journal 保護。不改現有網卡 qdisc、不重啟、不保證現有連線提速。若核心模組已載入，回滾不卸載模組。備份 /var/lib/boos-toolkit-bbr；卸載 Toolkit 保留網絡設定與回滾記錄，需先經 04 還原才取消設定。永久開機驗證仍待實機。
 - 正常 root 互動 Bash 輸入 `boos` 會自動檢查 main，只接受正式版本及向前 Git 歷史；失敗保留已驗證版本。
 - `boos upgrade` 手動更新；`boos rollback` 返回前一個已驗證正式版本並暫停自動更新，手動 upgrade 恢復。未有上一個正式更新時無版本可回滾。兩者只管理 Toolkit 版本。
 - `boos --version` 查看版本；`boos --no-auto-update` 跳過本次自動更新；`boos --dry-run` 唯讀盤點。
@@ -48,7 +49,7 @@ boos
 
 ## 完全解除安裝 Toolkit
 
-選擇 19，或者執行 `boos uninstall`，在 root 互動終端輸入數字 1 確認（0 取消）。先退出其他 Toolkit 選單。永久刪除已核實 Toolkit 入口、整個 checkout（包括版本及 Git 快取），以及能核實屬於 Toolkit 的既有 .pre-stable 和 removed-* 備份。成功後不保留 Toolkit 程式備份；不能由 Toolkit 回滾。未知／改動過的舊備份或同名指令會保留並列出。若發現掛載點、既有更新鎖或未完成 SSH 交易，拒絕剷除。刪除前暫時移入同檔案系統私人目錄；如實際刪除失敗，報告殘留路徑，不宣稱成功。不刪除原 Socat、DDNS、SSH 公鑰、回滾記錄、其他依賴或服務；不重啟。若 SSH 回滾交易仍待確認或入口被自行修改，拒絕解除安裝。原 Socat /usr/local/bin/boos 不變；重新登入以清除舊 shell function，若需要可重新使用正式安裝器安裝 Toolkit。
+選擇 19，或者執行 `boos uninstall`，在 root 互動終端輸入數字 1 確認（0 取消）。先退出其他 Toolkit 選單。永久刪除已核實 Toolkit 入口、整個 checkout（包括版本及 Git 快取），以及能核實屬於 Toolkit 的既有 .pre-stable 和 removed-* 備份。成功後不保留 Toolkit 程式備份；不能由 Toolkit 回滾。未知／改動過的舊備份或同名指令會保留並列出。若發現掛載點、既有更新鎖或未完成 SSH／BBR 交易，拒絕剷除。刪除前暫時移入同檔案系統私人目錄；如實際刪除失敗，報告殘留路徑，不宣稱成功。不刪除原 Socat、DDNS、SSH 公鑰、BBR 網絡設定及回滾記錄、其他依賴或服務；不重啟。若 SSH 回滾交易仍待確認或入口被自行修改，拒絕解除安裝。原 Socat /usr/local/bin/boos 不變；重新登入以清除舊 shell function，若需要可重新使用正式安裝器安裝 Toolkit。
 
 ## 功能範圍（正式核心版）
 
@@ -57,10 +58,11 @@ boos
 | 01 | SSH / ROOT | 明確確認後選擇單把公鑰、限時及手動回滾 |
 | 02 | Socat 中轉管理 | 按需安裝、原選單 |
 | 03 | DDNS | 已核對 dev.2 原選單／按需安裝；舊版保護 |
-| 04–06 | BBR/fq、IPv4/IPv6、測速工具 | 唯讀 |
+| 04 | BBR/fq | 即時／永久設定、狀態、還原 |
+| 05–06 | IPv4/IPv6、測速工具 | 唯讀 |
 | 07–12 | CFPilot、ANTI-CC、Tailscale、Cloudflare Tunnel、Komari、防火牆 | 唯讀 |
 | 13–14 | Toolkit 版本回滾、更新 | 管理 Toolkit 自身 |
 | 15–18 | 新機規劃、安全檢查、Node Encryption、Network Optimizer | 唯讀 |
 | 19 | 完全解除安裝 | 永久移除已核實 Toolkit 程式及備份，保留原工具 |
 
-除 01、02、03 及 Toolkit 自身外，其他開發中模組的管理與變更操作不會由正式核心選單執行。未宣稱所有 VPS 實機驗收；不主動部署任何 VPS、不在啟動或升級時自動配置 SSH、DNS、防火牆、節點或網絡優化。
+除 01、02、03、04 及 Toolkit 自身外，其他開發中模組的管理與變更操作不會由正式核心選單執行。未宣稱所有 VPS 實機驗收；不主動部署任何 VPS、不在啟動或升級時自動配置 SSH、DNS、防火牆、節點或網絡優化。

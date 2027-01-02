@@ -117,6 +117,7 @@ def prior_backups(root,check,owner,verify,verify_legacy):
 def uninstall(root=P("/"),check=installer.secure_dir,owner=0,verify=updater.verify,verify_legacy=installer.verify_legacy):
     base=root/"opt/boos-vps-toolkit"
     state=root/"var/lib/boos-toolkit-ssh-root"
+    bbr_state=root/"var/lib/boos-toolkit-bbr"
     check(base);check(base.parent)
     safe_tree(base,check)
     check(base/".git")
@@ -129,6 +130,16 @@ def uninstall(root=P("/"),check=installer.secure_dir,owner=0,verify=updater.veri
             check(state)
             stack.enter_context(locked(state/"lock",owner))
         check_ssh(state,check,owner)
+        if not installer.absent(bbr_state):
+            check(bbr_state)
+            stack.enter_context(locked(bbr_state/"lock",owner))
+            journal=bbr_state/"transaction.json"
+            if not installer.absent(journal):
+                st=installer.known_file(journal,owner=owner)
+                if st.st_mode&0o077 or st.st_size>1024*1024:raise ValueError("BBR journal 未核實")
+                j=json.loads(journal.read_text())
+                if not isinstance(j,dict) or j.get("phase")!="applied":
+                    raise ValueError("BBR 回滾未完成；先經 04 還原")
         verify(base)
         safe_tree(base,check)
         old_backups,skipped=prior_backups(root,check,owner,verify,verify_legacy)
