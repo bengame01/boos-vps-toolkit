@@ -26,6 +26,23 @@ module_ddns_install "$d" </dev/null
 : > "$DDNS_TEST_LOG"; DDNS_FAIL=1
 rc=0; module_ddns_install "$d" </dev/null || rc=$?
 [[ $rc == 19 && $(cat "$DDNS_TEST_LOG") == --dry-run ]];pass 'failed DDNS preflight never installs'
+# A verified Toolkit shim must not trip the upstream Socat PATH guard.
+mkdir -p "$d/usr/local/sbin"
+shim="$d/usr/local/sbin/boos"
+printf '%s\n' '#!/bin/bash' 'exec /usr/local/bin/boos-toolkit "$@"' > "$shim"
+chmod +x "$shim"
+(
+ source lib/bridge.sh
+ bridge_path_secure(){ [[ -x "$1" ]]; } # fixture lives under unprivileged /tmp
+ PATH="$d/usr/local/sbin:$d/usr/local/bin:$PATH"
+ original=$PATH
+ module_socat_path "$shim"
+ [[ $PATH == "$d/usr/local/bin:"* && $PATH != *"$d/usr/local/sbin"* ]]
+ # Unknown same-name commands are never concealed.
+ echo custom > "$shim"; PATH=$original
+ module_socat_path "$shim"
+ [[ $PATH == "$original" ]]
+);pass 'Socat child PATH hides only verified Toolkit shim'
 # Test explicit selection routing with mock executors only, no actual installs.
 events=(); installed=0; markers=0; fail=0
 bridge_plan(){ [[ $installed == 1 ]] && { BRIDGE_CMD=(mock "$3");return 0; };return 3; }

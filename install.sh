@@ -21,7 +21,7 @@ major=${BASH_REMATCH[1]}; minor=${BASH_REMATCH[3]:-0}
 if ! { { [[ $id == debian ]] && ((10#$major >= 12)); } || { [[ $id == ubuntu ]] && ((10#$major > 22 || (10#$major == 22 && 10#$minor >= 4))); }; }; then echo '不支援此系統'; exit 2; fi
 case "$(uname -m)" in x86_64|aarch64|arm64) ;; *) echo '不支援架構'; exit 2;; esac
 # Check destination and parent privileges before apt or fetching.
-for p in /opt /usr /usr/local /usr/local/bin /etc /etc/profile.d; do
+for p in /opt /usr /usr/local /usr/local/bin /usr/local/sbin /etc /etc/profile.d; do
   [[ -d $p && ! -L $p && $(stat -c %u "$p") == 0 ]] || { echo "不安全路徑：$p"; exit 3; }
   perms=$(stat -c %a "$p"); (( (8#$perms & 8#022) == 0 )) || exit 3
 done
@@ -29,10 +29,12 @@ done
 if [[ -e /opt/boos-vps-toolkit || -L /opt/boos-vps-toolkit ]]; then
   [[ -d /opt/boos-vps-toolkit && ! -L /opt/boos-vps-toolkit ]] || exit 3
   if [[ -f /opt/boos-vps-toolkit/CHANNEL && ! -L /opt/boos-vps-toolkit/CHANNEL && $(cat /opt/boos-vps-toolkit/CHANNEL) == main ]]; then
-    echo '已存在正式版路徑；請用 boos-toolkit upgrade，唔會覆蓋。'; exit 3
+    mode=--repair-entry
   fi
-  [[ ! -e /opt/boos-vps-toolkit.pre-stable && ! -L /opt/boos-vps-toolkit.pre-stable ]] || { echo '已存在遷移備份，停止。'; exit 3; }
-  mode=--migrate
+  if [[ $mode != --repair-entry ]]; then
+    [[ ! -e /opt/boos-vps-toolkit.pre-stable && ! -L /opt/boos-vps-toolkit.pre-stable ]] || { echo '已存在遷移備份，停止。'; exit 3; }
+    mode=--migrate
+  fi
 else
   [[ $mode != --migrate ]] || { echo '未找到可遷移舊版。'; exit 3; }
   for p in /usr/local/bin/boos-toolkit /etc/profile.d/boos-toolkit.sh; do
@@ -58,10 +60,16 @@ cd "$stage/repo"
 sha256sum -c SHA256SUMS
 python3 -B -c 'import updater; updater.verify(updater.BASE)'
 # Never write /usr/local/bin/boos: upstream Socat checks that exact launcher.
-if [[ $mode == --migrate ]]; then
+if [[ $mode == --repair-entry ]]; then
+  python3 -B -c 'from pathlib import Path; import updater; updater.verify(Path("/opt/boos-vps-toolkit"))'
+  python3 -B lib/install-local.py --repair-entry
+  echo '已核對原 Toolkit，只補回永久指令；原設定及版本快取不變。'
+  echo '直接輸入 boos 檢查更新。'
+  exit 0
+elif [[ $mode == --migrate ]]; then
   python3 -B lib/install-local.py "$stage/repo" --migrate
 else
   python3 -B lib/install-local.py "$stage/repo"
 fi
 printf 'BOOS VPS Toolkit Extreme v%s 安裝完成。未修改原有 Socat、DDNS、SSH、服務或防火牆。\n' "$(cat /opt/boos-vps-toolkit/VERSION)"
-echo '安裝完成，重新登入 SSH 後輸入 boos 即可使用。現有 SSH：boos-toolkit。'
+echo '安裝完成：直接輸入 boos；如 root PATH 不含 /usr/local/sbin 或有自訂指令，可使用 boos-toolkit。'

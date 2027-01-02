@@ -74,3 +74,6 @@ Socat/DDNS 按需安裝確認更改為只接受大寫 YES。其他輸入、前�
 按用戶要求接入第 03 項。Toolkit 基底 main 3b7ec6606aaa873cc5f905eba5d9509a0cb7a6b1；內置 DDNS develop 原始碼 e3c5b0d8ec502e2a3ae2503da8e60f7535204060（v1.0.0-dev.2），不修改 DDNS 自己的發布通道。上游 README 記錄 dev.1 韓國 AWS Debian 13 AMD64 dual-stack 查詢及兩個 timer 週期，無 DNS 修改；dev.2 升級為模擬測試。DDNS main 尚無正式安裝器，不宣稱 DDNS 本身已正式驗收。
 已核對 launcher 及四個安裝檔的內容、root ownership、權限與路徑；已知 dev.2 直入原選單；未知舊檔阻擋覆蓋。新機明確選擇 03 後使用原版安裝器 Dry Run 及安裝，不再要求 YES/INSTALL；保留原獨立 updater、設定及 timer。若未來上游升級改變程式，需重新核對後才轉接；原獨立命令不變。
 173 項本地隔離檢查（37+21+19+12+19+33+32）；沒有執行真實 DDNS 安裝、DNS PATCH、系統服務重啟或 VPS 部署。其餘尚未開放工具維持唯讀；Toolkit rollback 不修改 DDNS 自身設定及版本。
+
+# v1.0.3 · 2027-01-02 · 永久 boos 入口
+根因：原安裝器在子 shell 建立 profile.d 登入 function，現有 SSH 不會自動重新載入。新增 /usr/local/sbin/boos 獨立 root executable（標準 root PATH），不佔用原 Socat /usr/local/bin/boos，不覆蓋未知同名指令或原 profile。原版 Socat 安裝器 check_launcher 會拒絕 PATH 上其他 boos；經核對固定來源 2dfef88a34974fce624efeb2bacbe5c36cf0e7ce，在 Toolkit 的 Socat 子程序中只移除已核實且安全的自家 shim 目錄，其他未知同名入口檢查維持。舊正式版重新執行安裝器，只核對 base 與原入口並補永久指令，不改配置或版本快取；由 boos 自動升級。已有 shell 自訂 alias/function、不同 PATH 或已快取其他 boos 時不能從子 shell 強制改寫，保留 boos-toolkit。181 項隔離測試（37+21+20+12+19+40+32），含同一個 shell 安裝前後命令發現及原始碼碰撞保護；未實機部署。

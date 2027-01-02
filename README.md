@@ -1,4 +1,4 @@
-# BOOS VPS Toolkit Extreme v1.0.2 — 正式核心版
+# BOOS VPS Toolkit Extreme v1.0.3 — 正式核心版
 
 ## SSH Root（01）
 獨立 BOOS SSH Root v1.0.0 已由用戶確認 AWS Lightsail Debian 13 登入成功。整合版採用不同、較保守的實作；實際 Oracle/AWS 整合測試仍未獨立完成，請先在測試機使用。
@@ -19,15 +19,15 @@
 f=$(mktemp) && wget -qO "$f" https://raw.githubusercontent.com/bengame01/boos-vps-toolkit/main/install.sh && bash "$f" --stable
 ```
 
-安裝完成，重新登入 Bash SSH 後只需輸入：
+安裝完成，在標準 root PATH 的現有 SSH 終端直接輸入：
 
 ```bash
 boos
 ```
 
-現有 SSH session 可用 `boos-toolkit`。永久 Bash login 入口不覆蓋 /usr/local/bin/boos、已有自訂 alias/function。舊預覽入口已停用；舊 session 需重新登入。未安裝工具不會在進入主選單時自動安裝。
+正式安裝器建立獨立的 `/usr/local/sbin/boos`，不佔用 Socat 的 `/usr/local/bin/boos`；Socat 原管理器及安裝器的子程序 PATH 只移除已核實 Toolkit shim 的目錄，維持上游同名檢查；保持原有 Bash login 入口。有未知同名系統指令時不覆蓋；已有 alias/function、快取舊指令或非標準 PATH 的現有 shell 可能需重新登入或用 `boos-toolkit`。舊正式版可重跑本安裝命令，只校驗原 checkout 並補永久入口，再輸入 boos 更新；不覆蓋原版或設定。單獨舊版 upgrade 不會新增系統入口。舊預覽入口已停用。未安裝工具不會在進入主選單時自動安裝。
 
-安裝器只補缺少的 Git/Python3/curl/CA，並驗證 main 的版本、SHA256 manifest 及預定檔案。若目標路徑已有已核實 dev.4 或 RC1–RC5 基底，使用 Linux 原子交換遷移，舊 checkout（包括快取）保留於 `/opt/boos-vps-toolkit.pre-stable`；未知、改動過的入口或未核實基底一律拒絕。先退出所有舊 Toolkit 選單及保留快照。已安裝正式版請用 `boos upgrade`，不需重新安裝。
+安裝器只補缺少的 Git/Python3/curl/CA，並驗證 main 的版本、SHA256 manifest 及預定檔案。若目標路徑已有已核實 dev.4 或 RC1–RC5 基底，使用 Linux 原子交換遷移，舊 checkout（包括快取）保留於 `/opt/boos-vps-toolkit.pre-stable`；未知、改動過的入口或未核實基底一律拒絕。先退出所有舊 Toolkit 選單及保留快照。已安裝正式版的程式更新請用 `boos upgrade`；缺永久入口時可重跑安裝器修復。
 
 ## 管理與自動更新
 

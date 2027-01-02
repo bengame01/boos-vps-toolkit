@@ -52,10 +52,32 @@ module_install(){
 }
 
 # Explicit menu/CLI selection of a module is the installation request.
+# The pinned upstream Socat installer rejects any other boos found on PATH.
+# Hide only our verified, root-owned sbin shim from this child invocation,
+# never change the calling shell or remove an existing command.
+module_socat_path(){
+ local shim=${1:-/usr/local/sbin/boos} dir entry new= canon
+ [[ -f "$shim" ]] || return 0
+ bridge_path_secure "$shim" && bridge_file_sha "$shim" 2726c63827e61f46160493e320620ab2cc14b5f562fcfb487fe9aeccbdb243c0 || return 0
+ dir=$(dirname -- "$shim")
+ dir=$(readlink -f -- "$dir") || return 0
+ local -a entries
+ IFS=: read -r -a entries <<< "$PATH"
+ for entry in "${entries[@]}"; do
+   [[ -n $entry ]] || continue
+   canon=$(readlink -f -- "$entry" 2>/dev/null) || canon=$entry
+   [[ $canon != "$dir" ]] || continue
+   new+=${new:+:}$entry
+ done
+ [[ -n $new ]] && PATH=$new
+ return 0
+}
 module_open(){
  local bundle=$1 module=$2
  shift 2
  case "$module" in socat|ddns) ;; *) return 2;; esac
+ local PATH=$PATH
+ if [[ $module == socat ]]; then module_socat_path; fi
  if bridge_plan '' "$bundle" "$module" "$@"; then
    bridge_exec "${BRIDGE_CMD[@]}"
  elif (($# == 0)) && ! module_markers '' "$module"; then

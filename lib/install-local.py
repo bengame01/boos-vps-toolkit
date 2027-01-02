@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Publish only the Toolkit's own checkout and two new paths; refuses collisions."""
-import os, pathlib, stat, shutil, sys
+import os, pathlib, stat, shutil, sys, hashlib, tempfile
 P=pathlib.Path
 def secure_dir(path):
     for p in [path,*path.parents]:
@@ -20,6 +20,53 @@ if [ -n "${BASH_VERSION:-}" ] && [[ $- == *i* ]] && ! alias boos >/dev/null 2>&1
   export -n -f boos
 fi
 ''',0o644))
+# Separate root executable; never occupy the Socat installer's /usr/local/bin/boos.
+ROOT_COMMAND = '#!/bin/bash\nexec /usr/local/bin/boos-toolkit "$@"\n'
+SOCAT_SHA = "599dac14c95759075c621f5010b0a92a34c097eab07d5565f6ca62373745bba8"
+def known_file(path,body=None,owner=0):
+    st=path.lstat()
+    if not stat.S_ISREG(st.st_mode) or st.st_uid!=owner or st.st_mode&0o022:
+        raise ValueError("unsafe entrypoint: "+str(path))
+    if body is not None and path.read_text()!=body:
+        raise ValueError("unknown entrypoint: "+str(path))
+    return st
+def root_command(root=P("/"),check=secure_dir,owner=0):
+    target=root/"usr/local/sbin/boos"
+    check(target.parent)
+    if not absent(target):
+        try:
+            st=known_file(target,ROOT_COMMAND,owner)
+            return "ready" if st.st_mode&0o111 else "conflict"
+        except (OSError,ValueError):return "conflict"
+    # Never shadow an unknown executable in standard system command locations.
+    for rel in ("usr/local/bin/boos","usr/bin/boos","usr/sbin/boos","bin/boos","sbin/boos"):
+        p=root/rel
+        if absent(p):continue
+        try:
+            if rel!="usr/local/bin/boos":return "conflict"
+            known_file(p,owner=owner)
+            if hashlib.sha256(p.read_bytes()).hexdigest()!=SOCAT_SHA:return "conflict"
+        except (OSError,ValueError):return "conflict"
+    fd,name=tempfile.mkstemp(prefix=".boos-entry-",dir=target.parent)
+    try:
+        with os.fdopen(fd,"w") as f:
+            f.write(ROOT_COMMAND);f.flush();os.fsync(f.fileno());os.fchmod(f.fileno(),0o755)
+        try:os.link(name,target,follow_symlinks=False)
+        except FileExistsError:return "conflict"
+        return "created"
+    finally:os.unlink(name)
+def repair_entry(root=P("/"),check=secure_dir,owner=0):
+    check(root/"opt/boos-vps-toolkit")
+    for p,body,mode in entrypoints(root):
+        check(p.parent)
+        st=known_file(p,body,owner)
+        if (st.st_mode&0o777)!=mode:raise ValueError("unexpected entrypoint permissions")
+    return root_command(root,check,owner)
+def command_message(status):
+    if status=="conflict":
+        print("已有其他 boos 指令；不覆蓋。使用 boos-toolkit 或原 Bash login 入口。")
+    else:
+        print("永久指令 /usr/local/sbin/boos 已就緒；標準 root PATH 可直接使用。")
 def publish(stage,root=P("/"),check=secure_dir):
     dest=root/"opt/boos-vps-toolkit"
     launcher=root/"usr/local/bin/boos-toolkit"
@@ -113,7 +160,8 @@ def verify_legacy(dest,owner=0):
 if __name__== "__main__":
     if os.geteuid()!=0 or len(sys.argv) not in (2,3):sys.exit("root and verified stage required")
     if len(sys.argv)==3 and sys.argv[2]=="--migrate":
-        migrate(P(sys.argv[1]),verify_old=verify_legacy)
+        migrate(P(sys.argv[1]),verify_old=verify_legacy);command_message(repair_entry())
     elif len(sys.argv)==2 and sys.argv[1]=="--restore-base":restore_legacy(verify_old=verify_legacy)
-    elif len(sys.argv)==2:publish(P(sys.argv[1]))
+    elif len(sys.argv)==2 and sys.argv[1]=="--repair-entry":command_message(repair_entry())
+    elif len(sys.argv)==2:publish(P(sys.argv[1]));command_message(repair_entry())
     else:sys.exit("invalid mode")

@@ -2,6 +2,7 @@ import importlib.util
 import pathlib
 import hashlib
 import os
+import subprocess
 from unittest.mock import patch
 import tempfile
 import unittest
@@ -11,7 +12,7 @@ i=importlib.util.module_from_spec(spec);spec.loader.exec_module(i)
 class Tests(unittest.TestCase):
  def setUp(self):
   self.t=tempfile.TemporaryDirectory();self.root=pathlib.Path(self.t.name);self.stage=self.root/"stage";self.stage.mkdir()
-  for d in ("opt","usr/local/bin","etc/profile.d"):(self.root/d).mkdir(parents=True)
+  for d in ("opt","usr/local/bin","usr/local/sbin","etc/profile.d"):(self.root/d).mkdir(parents=True)
   (self.stage/"boos").write_text("test")
   self.orig=self.root/"usr/local/bin/boos";self.orig.write_text("original-socat")
  def tearDown(self):self.t.cleanup()
@@ -21,6 +22,52 @@ class Tests(unittest.TestCase):
   self.assertTrue((self.root/"opt/boos-vps-toolkit/boos").is_file())
   self.assertIn("--installed",(self.root/"usr/local/bin/boos-toolkit").read_text())
   self.assertIn("export -n -f boos",(self.root/"etc/profile.d/boos-toolkit.sh").read_text())
+ def repair(self):
+  return i.repair_entry(self.root,lambda p:None,os.getuid())
+ def test_fresh_root_executable_same_shell(self):
+  self.orig.unlink();self.install()
+  env={**os.environ,"PATH":str(self.root/"usr/local/sbin")+":"+str(self.root/"usr/local/bin")+":/usr/bin:/bin"}
+  shell=subprocess.Popen(["/bin/bash","--noprofile","--norc","-c","if command -v boos; then exit 4; fi; echo ready; read -r x; command -v boos"],env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
+  try:
+   self.assertEqual(shell.stdout.readline().strip(),"ready")
+   self.assertEqual(self.repair(),"created")
+   out,_=shell.communicate("go\n",timeout=5)
+   self.assertEqual(shell.returncode,0)
+   self.assertEqual(out.strip(),str(self.root/"usr/local/sbin/boos"))
+  finally:
+   if shell.poll() is None:shell.kill();shell.communicate()
+  entry=self.root/"usr/local/sbin/boos"
+  self.assertEqual(entry.read_text(),i.ROOT_COMMAND)
+  self.assertEqual(entry.stat().st_mode&0o777,0o755)
+  self.assertFalse(self.orig.exists())
+  self.assertEqual(self.repair(),"ready")
+ def test_known_socat_preserved(self):
+  original=(P/"lib/socat-launcher.reference").read_bytes()
+  self.orig.write_bytes(original);self.orig.chmod(0o755);self.install()
+  self.assertEqual(self.repair(),"created")
+  self.assertEqual(self.orig.read_bytes(),original)
+ def test_unknown_bin_not_shadowed(self):
+  self.install()
+  self.assertEqual(self.repair(),"conflict")
+  self.assertFalse((self.root/"usr/local/sbin/boos").exists())
+  self.assertEqual(self.orig.read_text(),"original-socat")
+ def test_custom_sbin_preserved(self):
+  self.orig.unlink();self.install()
+  p=self.root/"usr/local/sbin/boos";p.write_text("custom")
+  self.assertEqual(self.repair(),"conflict");self.assertEqual(p.read_text(),"custom")
+ def test_sbin_symlink_preserved(self):
+  self.orig.unlink();self.install()
+  p=self.root/"usr/local/sbin/boos";p.symlink_to("/missing")
+  self.assertEqual(self.repair(),"conflict");self.assertTrue(p.is_symlink())
+ def test_repair_refuses_modified_toolkit_entry(self):
+  self.orig.unlink();self.install()
+  (self.root/"etc/profile.d/boos-toolkit.sh").write_text("custom")
+  with self.assertRaises(ValueError):self.repair()
+  self.assertFalse((self.root/"usr/local/sbin/boos").exists())
+ def test_other_system_boos_not_shadowed(self):
+  self.orig.unlink();self.install()
+  p=self.root/"usr/bin/boos";p.parent.mkdir();p.write_text("other")
+  self.assertEqual(self.repair(),"conflict");self.assertEqual(p.read_text(),"other")
  def test_existing_launcher_block(self):
   p=self.root/"usr/local/bin/boos-toolkit";p.write_text("existing")
   with self.assertRaises(FileExistsError):self.install()
