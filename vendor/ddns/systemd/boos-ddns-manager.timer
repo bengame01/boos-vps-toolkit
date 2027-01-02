@@ -1,0 +1,11 @@
+[Unit]
+Description=BOOS DDNS Manager 60-second cycle
+
+[Timer]
+OnBootSec=30s
+OnUnitInactiveSec=60s
+AccuracySec=1s
+Unit=boos-ddns-manager.service
+
+[Install]
+WantedBy=timers.target

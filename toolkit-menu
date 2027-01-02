@@ -71,11 +71,11 @@ source_info(){
 menu(){
   printf '\nBOOS VPS Toolkit Extreme v%s | %s\n' "$VERSION" "$([[ $MANAGE == 1 ]] && echo MANAGE || echo DRY-RUN)"
   platform
-  if [[ $MANAGE == 1 ]]; then echo '01 公鑰管理需選取及確認；02 未安裝且無舊設定時揀選即安裝。'; fi
+  if [[ $MANAGE == 1 ]]; then echo '01 公鑰管理需選取及確認；02/03 未安裝且無舊設定時揀選即安裝。'; fi
   cat <<'MENU'
 01 SSH 登入及 ROOT 管理
 02 BOOS Socat 中轉管理
-03 BOOS DDNS 自動更新（唯讀）
+03 BOOS DDNS 自動更新（dev.2）
 04 BBR + FQ 網絡優化（唯讀）
 05 IPv4 / IPv6 網絡（唯讀）
 06 VPS 網絡測速工具檢查（唯讀）
@@ -99,7 +99,7 @@ manage_action(){
   local module=$1
   shift
   case "$module" in
-    socat) module_open "$BUNDLE" "$module" "$@";;
+    socat|ddns) module_open "$BUNDLE" "$module" "$@";;
     ssh) (($#==0)) || return 2; ssh_root_menu;;
     *) echo '此項只提供唯讀診斷。'; return 2;;
   esac
@@ -110,13 +110,14 @@ action(){
     case "$1" in
       01|1|ssh) manage_action ssh; return $?;;
       02|2|socat) manage_action socat; return $?;;
+      03|3|ddns) manage_action ddns; return $?;;
       13|backup) if [[ $INSTALLED == 1 ]]; then echo "1. 回滾 Toolkit 版本（不改其他配置）  0. 返回"; read -r -p "選項：" op || return 2; if [[ $op == 1 ]]; then /bin/bash /opt/boos-vps-toolkit/boos --installed rollback; fi; return $?; fi;;
     esac
   fi
   case "$1" in
     1|01|ssh) source_info ssh; echo '可讀取帳號是否存在（不讀公鑰）：'; for u in ubuntu admin root; do if getent passwd "$u" >/dev/null; then echo "$u: 存在"; fi; done; unit ssh.service; unit sshd.service;;
     2|02|socat) source_info socat; printf '管理器：%s\n' "$(marker "$SOCAT")"; printf '固定編號索引：%s\n' "$(marker /etc/bens-socat-dual/relay-ids.v1)"; echo '預設不執行原管理器；隔離管理模式支援原功能。';;
-    3|03|ddns) source_info ddns; printf '管理器：%s\n' "$(marker "$DDNS")"; unit boos-ddns-manager.timer; unit boos-ddns-manager.service; echo '正式核心版不讀 Token、不呼叫 DNS API、不安裝或啟動 DDNS。';;
+    3|03|ddns) source_info ddns; printf '管理器：%s\n' "$(marker "$DDNS")"; unit boos-ddns-manager.timer; unit boos-ddns-manager.service; echo '唯讀模式不讀 Token、不呼叫 DNS API、不安裝或啟動 DDNS。';;
     4|04|bbr) run sysctl net.ipv4.tcp_congestion_control net.ipv4.tcp_available_congestion_control net.core.default_qdisc; run tc qdisc show; echo '歷史 v2.1 已核對；完整唯讀評估：boos network-assessment。';;
     5|05|ip|ipv6) run ip -brief -4 address show; run ip -brief -6 address show; run ip -4 route show default; run ip -6 route show default;;
     6|06|speed) for p in iperf3 speedtest ping; do if has "$p"; then echo "$p: 已發現"; else echo "$p: 未發現"; fi; done; echo '不主動發送測速流量。';;
@@ -162,7 +163,7 @@ action(){
       bridge_file_sha "$BUNDLE/vendor/audit.sh" 5fd792600c202e4cbc4d8abf25d9884d0e8e8e9dfc24ecf1f4828cf21a34a9a2 || return 3
       bash "$BUNDLE/vendor/audit.sh" --passive;;
     --version) echo "$VERSION";;
-    -h|--help) echo '用法：bash boos [ssh|socat|ddns|bbr|ip|speed|cfpilot|anti-cc|tailscale|tunnel|komari|firewall|backup|update|init|audit|node-encryption|network-optimizer|--dry-run|--version]'; echo 'rollback 為 Toolkit 版本回滾；只有經安裝嘅 root 互動管理模式開放 SSH 公鑰管理及 Socat；其餘為唯讀，另有 network-assessment、full-audit。';;
+    -h|--help) echo '用法：bash boos [ssh|socat|ddns|bbr|ip|speed|cfpilot|anti-cc|tailscale|tunnel|komari|firewall|backup|update|init|audit|node-encryption|network-optimizer|--dry-run|--version]'; echo 'rollback 為 Toolkit 版本回滾；只有經安裝嘅 root 互動管理模式開放 SSH 公鑰管理、Socat 及 DDNS dev.2；其餘為唯讀，另有 network-assessment、full-audit。';;
     *) echo '未知選項或不允許嘅參數；請重新輸入。' >&2; return 2;;
   esac
 }
@@ -171,8 +172,8 @@ if [[ ${1:-} == --installed ]]; then
   INSTALLED=1
   if [[ $EUID == 0 && -t 0 && -t 1 ]] && host_supported; then
     MANAGE=1
-    echo '正式版：SSH 公鑰管理及 Socat；Toolkit 更新／回滾；其他功能保持唯讀。'
-    case "${1:-}" in socat|ssh) tool=$1; shift; manage_action "$tool" "$@"; exit $?;; esac
+    echo '正式版：SSH、Socat、DDNS dev.2 管理；Toolkit 更新／回滾；其他功能保持唯讀。'
+    case "${1:-}" in socat|ssh|ddns) tool=$1; shift; manage_action "$tool" "$@"; exit $?;; esac
   fi
 fi
 if [[ ${1:-} == --manage ]]; then

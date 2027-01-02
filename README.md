@@ -1,4 +1,4 @@
-# BOOS VPS Toolkit Extreme v1.0.1 — 正式核心版
+# BOOS VPS Toolkit Extreme v1.0.2 — 正式核心版
 
 ## SSH Root（01）
 獨立 BOOS SSH Root v1.0.0 已由用戶確認 AWS Lightsail Debian 13 登入成功。整合版採用不同、較保守的實作；實際 Oracle/AWS 整合測試仍未獨立完成，請先在測試機使用。
@@ -32,6 +32,7 @@ boos
 ## 管理與自動更新
 
 - 02 Socat：已安裝且通過固定 launcher 完整性及路徑檢查，直接進入原工具；完全無舊設定線索才下載固定 upstream v1.2.1 安裝器，驗證 SHA256、Dry Run 後按需安裝，成功後開啟原選單。不要求輸入 YES 或 INSTALL。保留原有規則編號、設定及上游自動更新；未知 launcher 或舊設定阻擋覆蓋，需人工核對。安裝可能增加必要依賴及原工具服務。
+- 03 DDNS：內置原版 [v1.0.0-dev.2](https://github.com/bengame01/boos-ddns-manager/tree/e3c5b0d8ec502e2a3ae2503da8e60f7535204060)。已安裝且程式及 launcher 與核對版本相符時直接進入原選單；完全無舊安裝線索時，選擇 03 會先 Dry Run 再按需安裝（不需輸入 YES 或 INSTALL）。安裝只建立空設定及獨立 timer，不新增 DNS 記錄；需自行設定域名及 Token。舊版或未知／已改動程式不覆蓋，仍可使用原獨立入口。原本 DNS 定時更新及軟件 develop 自動更新保留；若上游更新改變已核對程式，Toolkit 會拒絕轉接直到重新核對。DDNS 本身仍屬開發版，實際 DNS 寫入、升級及重啟恢復未驗收。
 - 正常 root 互動 Bash 輸入 `boos` 會自動檢查 main，只接受正式版本及向前 Git 歷史；失敗保留已驗證版本。
 - `boos upgrade` 手動更新；`boos rollback` 返回前一個已驗證正式版本並暫停自動更新，手動 upgrade 恢復。未有上一個正式更新時無版本可回滾。兩者只管理 Toolkit 版本。
 - `boos --version` 查看版本；`boos --no-auto-update` 跳過本次自動更新；`boos --dry-run` 唯讀盤點。
@@ -44,10 +45,10 @@ boos
 |---|---|---|
 | 01 | SSH / ROOT | 明確確認後選擇單把公鑰、限時及手動回滾 |
 | 02 | Socat 中轉管理 | 按需安裝、原選單 |
-| 03 | DDNS | 唯讀狀態，不安裝 dev.2；原有獨立 DDNS 不受影響 |
+| 03 | DDNS | 已核對 dev.2 原選單／按需安裝；舊版保護 |
 | 04–06 | BBR/fq、IPv4/IPv6、測速工具 | 唯讀 |
 | 07–12 | CFPilot、ANTI-CC、Tailscale、Cloudflare Tunnel、Komari、防火牆 | 唯讀 |
 | 13–14 | Toolkit 版本回滾、更新 | 管理 Toolkit 自身 |
 | 15–18 | 新機規劃、安全檢查、Node Encryption、Network Optimizer | 唯讀 |
 
-除 01、02 及 Toolkit 自身外，其他開發中模組的管理與變更操作不會由正式核心選單執行。未宣稱所有 VPS 實機驗收；不主動部署任何 VPS、不在啟動或升級時自動配置 SSH、DNS、防火牆、節點或網絡優化。
+除 01、02、03 及 Toolkit 自身外，其他開發中模組的管理與變更操作不會由正式核心選單執行。未宣稱所有 VPS 實機驗收；不主動部署任何 VPS、不在啟動或升級時自動配置 SSH、DNS、防火牆、節點或網絡優化。

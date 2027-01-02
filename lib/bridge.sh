@@ -1,9 +1,9 @@
 # Shell bridge: no writes, no evaluation of user strings, no sudo.
 # Only use via trusted local bundle. Test suite exercises the same routing
 # with a fixture root and fake executor; actual CLI never exposes those inputs.
-bridge_path_secure(){
+bridge_readable_secure(){
   local path=$1 p mode
-  [[ -f "$path" && -x "$path" && ! -L "$path" ]] || return 1
+  [[ -f "$path" && -r "$path" && ! -L "$path" ]] || return 1
   p="$path"
   while :; do
     [[ ! -L "$p" ]] || return 1
@@ -15,6 +15,7 @@ bridge_path_secure(){
     p=$(dirname -- "$p")
   done
 }
+bridge_path_secure(){ [[ -x "$1" ]] && bridge_readable_secure "$1"; }
 bridge_file_sha(){ local got; [[ -f $1 && ! -L $1 ]] || return 1; got=$(sha256sum -- "$1") || return 1; [[ ${got%% *} == "$2" ]]; }
 bridge_exec(){ "$@"; }
 bridge_plan(){
@@ -31,6 +32,13 @@ bridge_plan(){
       case "$#:${1:-}" in 0:|1:list|1:status|1:--help) ;; *) return 2;; esac
       bridge_file_sha "$root/usr/local/bin/boos-ddns" fc0ccdce5923c622f069ec3ea075d4351d45a9478ee34163322d8fc4c11c38ac || { echo 'DDNS launcher 非已核實 dev.2；需重新核對。' >&2; return 3; }
       bridge_path_secure "$root/usr/local/bin/boos-ddns" || return 3
+      # Never open a locally modified core/upgrader from the Toolkit. Existing settings are not read.
+      local file
+      for file in ddns.py upgrade.py boos-ddns.sh VERSION; do
+        bridge_readable_secure "$root/opt/boos-ddns-manager/$file" &&
+          cmp -s "$root/opt/boos-ddns-manager/$file" "$bundle/vendor/ddns/$file" ||
+          { echo 'DDNS 程式版本或權限未核實；保留原設定，請使用獨立原工具核對。' >&2; return 3; }
+      done
       BRIDGE_CMD=("$root/usr/local/bin/boos-ddns" "$@");;
     ssh)
       [[ $# == 1 && ( $1 == ubuntu || $1 == admin ) ]] || return 2

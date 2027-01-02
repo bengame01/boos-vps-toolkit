@@ -39,6 +39,9 @@ jobs:
       - name: Python unit tests
         run: python3 -B -m unittest discover -s tests -v
 
+      - name: Vendored DDNS unit tests
+        run: cd vendor/ddns && python3 -B -m unittest discover -s tests -v
+
       - name: Shell isolation tests
         run: |
           bash tests/check.sh

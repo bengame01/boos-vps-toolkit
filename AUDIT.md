@@ -69,3 +69,8 @@ Socat/DDNS 按需安裝確認更改為只接受大寫 YES。其他輸入、前�
 
 # v1.0.1 正式發布候選 · 2027-01-01
 用戶已確認獨立版 AWS Lightsail Debian 13 root 登入成功，並批准整合正式選單。保留 main 正式安裝器、main channel 和自動更新設計；01 僅在明確互動選擇及確認後修改 SSH。整合版實際雲端登入及 timer 尚未獨立驗收，不宣稱完成；未主動部署任何 VPS。
+
+# v1.0.2 正式核心版 · 2027-01-02
+按用戶要求接入第 03 項。Toolkit 基底 main 3b7ec6606aaa873cc5f905eba5d9509a0cb7a6b1；內置 DDNS develop 原始碼 e3c5b0d8ec502e2a3ae2503da8e60f7535204060（v1.0.0-dev.2），不修改 DDNS 自己的發布通道。上游 README 記錄 dev.1 韓國 AWS Debian 13 AMD64 dual-stack 查詢及兩個 timer 週期，無 DNS 修改；dev.2 升級為模擬測試。DDNS main 尚無正式安裝器，不宣稱 DDNS 本身已正式驗收。
+已核對 launcher 及四個安裝檔的內容、root ownership、權限與路徑；已知 dev.2 直入原選單；未知舊檔阻擋覆蓋。新機明確選擇 03 後使用原版安裝器 Dry Run 及安裝，不再要求 YES/INSTALL；保留原獨立 updater、設定及 timer。若未來上游升級改變程式，需重新核對後才轉接；原獨立命令不變。
+173 項本地隔離檢查（37+21+19+12+19+33+32）；沒有執行真實 DDNS 安裝、DNS PATCH、系統服務重啟或 VPS 部署。其餘尚未開放工具維持唯讀；Toolkit rollback 不修改 DDNS 自身設定及版本。

@@ -20,15 +20,14 @@ action 01
 [[ "${calls[*]}" == open:ssh ]] || exit 1
 echo 'PASS SSH menu selected'
 calls=()
-for i in 03 04 05 06 07 08 09 10 11 12 15 16 17 18; do
+action 03
+[[ "${calls[*]}" == open:ddns ]] || exit 1
+echo "PASS DDNS selected"
+calls=()
+for i in 04 05 06 07 08 09 10 11 12 15 16 17 18; do
  action "$i" >/dev/null
  [[ ${#calls[@]} == 0 ]] || exit 1
  echo "PASS $i read-only even in manage mode"
-done
-for mod in ddns; do
- if manage_action "$mod" >/dev/null;then exit 1;fi
- [[ ${#calls[@]} == 0 ]] || exit 1
- echo "PASS $mod direct manage blocked"
 done
 source <(sed -n '/^supported_platform(){/,/^host_supported(){/{ /^host_supported(){/d; p; }' toolkit-menu)
 supported_platform debian 13 AMD64
@@ -42,4 +41,4 @@ done
 echo 'PASS unsupported systems are blocked'
 if manage_action ssh ubuntu >/dev/null;then exit 1;fi
 echo 'PASS SSH direct mutation args blocked'
-echo 'SCOPE TOTAL 20'
+echo 'SCOPE TOTAL 19'

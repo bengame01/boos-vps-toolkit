@@ -9,7 +9,7 @@ module_markers(){
    compgen -G "$root/etc/systemd/system/bens-socat-*" >/dev/null && return 0
    ;;
   ddns)
-   for p in /usr/local/bin/boos-ddns /etc/boos-ddns-manager /opt/boos-ddns-manager /etc/bens-hkt-ddns /opt/boos-ddns /etc/boos-ddns.env /etc/systemd/system/boos-ddns-manager.timer /etc/systemd/system/boos-ddns-manager.service; do
+   for p in /usr/local/bin/boos-ddns /etc/boos-ddns-manager /opt/boos-ddns-manager /etc/bens-hkt-ddns /opt/boos-ddns /etc/boos-ddns.env /etc/boos-ddns /etc/ddclient.conf /etc/ddclient /etc/inadyn.conf /etc/duckdns /etc/cloudflare-ddns /usr/local/bin/boos-ddns.sh /etc/systemd/system/boos-ddns-manager.timer /etc/systemd/system/boos-ddns-manager.service; do
      [[ ! -e "$root$p" && ! -L "$root$p" ]] || return 0
    done
    ;;
@@ -17,13 +17,23 @@ module_markers(){
  esac
  return 1
 }
+module_ddns_install(){
+ local bundle=$1
+ [[ -n $bundle && -f "$bundle/vendor/ddns/install.sh" ]] || return 3
+ # Original immutable source snapshot; upstream preflights old units, cron and processes.
+ bash "$bundle/vendor/ddns/install.sh" --dry-run || return $?
+ bash "$bundle/vendor/ddns/install.sh" --install
+}
 module_install(){
- local module=$1 tmp rc=0
+ local module=$1 bundle=${2:-} tmp rc=0
  [[ $EUID == 0 && -t 0 && -t 1 && -d /run/systemd/system ]] || { echo '需 root 互動終端及 systemd'; return 2; }
  module_markers '' "$module" && { echo '有舊檔案或設定線索，拒絕自動覆蓋；請檢查原工具。'; return 3; }
  case "$module" in
   socat) echo '將安裝原版 Socat v1.2.1 管理器及必要依賴；不新增轉發規則。';;
-  ddns) echo '正式核心版 DDNS 僅唯讀。'; return 2;;
+  ddns)
+   echo '將安裝已核對 DDNS v1.0.0-dev.2；建立空設定及獨立 timer，不新增任何 DNS 記錄。'
+   module_ddns_install "$bundle"
+   return $?;;
   *) return 2;;
  esac
  tmp=$(mktemp -d) || return 3
@@ -45,11 +55,11 @@ module_install(){
 module_open(){
  local bundle=$1 module=$2
  shift 2
- case "$module" in socat) ;; *) return 2;; esac
+ case "$module" in socat|ddns) ;; *) return 2;; esac
  if bridge_plan '' "$bundle" "$module" "$@"; then
    bridge_exec "${BRIDGE_CMD[@]}"
  elif (($# == 0)) && ! module_markers '' "$module"; then
-   module_install "$module" || return $?
+   module_install "$module" "$bundle" || return $?
    bridge_dispatch '' "$bundle" "$module"
  else
    echo '未核實原工具或參數不符；不覆蓋既有設定。'

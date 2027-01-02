@@ -13,6 +13,8 @@ chmod 755 "$root"/usr/local/bin/* "$root"/usr/local/sbin/*
 printf 'fixture-index' > "$root/etc/bens-socat-dual/relay-ids.v1"
 printf 'fixture-config-not-a-token' > "$root/etc/boos-ddns-manager/config.json"
 printf 'fixture-timer' > "$root/etc/systemd/system/boos-ddns-manager.timer"
+mkdir -p "$root/opt/boos-ddns-manager"
+cp vendor/ddns/{ddns.py,upgrade.py,boos-ddns.sh,VERSION} "$root/opt/boos-ddns-manager/"
 n=0; pass(){ n=$((n+1)); echo "BRIDGE PASS $n $*"; }
 hash_tree(){ (cd "$root"; find . -type f -print0 | sort -z | xargs -0 sha256sum); }
 before=$(hash_tree)
@@ -22,6 +24,7 @@ pass 'real security gate blocks temporary tree'
 # Explicit test-only replacement for privilege and executor checks. No actual
 # installed command, DNS request, SSH or service restart is executed.
 bridge_path_secure(){ [[ -f $1 && -x $1 && ! -L $1 ]]; }
+bridge_readable_secure(){ [[ -f $1 && -r $1 && ! -L $1 ]]; }
 bridge_exec(){ ACTUAL=("$@"); return "${MOCK_RC:-0}"; }
 bridge_dispatch "$root" "$bundle" socat
 [[ ${#ACTUAL[@]} == 2 && ${ACTUAL[0]} == "$root/usr/local/bin/boos" && ${ACTUAL[1]} == socat ]]
@@ -58,4 +61,12 @@ if bridge_dispatch "$root" "$bundle" ddns 2>/dev/null; then exit 1; fi; pass 'DD
 mkdir -p "$root/vendor/ssh"; printf 'modified' > "$root/vendor/ssh/install.sh"
 if bridge_dispatch "$root" "$root" ssh admin 2>/dev/null; then exit 1; fi; pass 'SSH modified payload blocked'
 if bash toolkit-menu --manage socat </dev/null; then exit 1; fi; pass 'noninteractive actual management blocked'
+rm "$root/usr/local/bin/boos-ddns"
+cp lib/ddns-launcher.reference "$root/usr/local/bin/boos-ddns";chmod 755 "$root/usr/local/bin/boos-ddns"
+printf '\n# changed' >> "$root/opt/boos-ddns-manager/ddns.py"
+if bridge_dispatch "$root" "$bundle" ddns 2>/dev/null;then exit 1;fi;pass 'modified DDNS core blocked'
+cp vendor/ddns/ddns.py "$root/opt/boos-ddns-manager/ddns.py"
+rm "$root/opt/boos-ddns-manager/upgrade.py"
+ln -s "$bundle/vendor/ddns/upgrade.py" "$root/opt/boos-ddns-manager/upgrade.py"
+if bridge_dispatch "$root" "$bundle" ddns 2>/dev/null;then exit 1;fi;pass 'symlink DDNS upgrader blocked'
 echo "BRIDGE TOTAL $n"
