@@ -31,7 +31,7 @@ boos
 
 ## 選單退出方式
 
-- Toolkit 主選單：`00` 完全退出至 Linux SSH 終端；`0` 留在主選單。
+- Toolkit 主選單：`0` 完全退出至 Linux SSH 終端（兼容舊 `00`）。
 - Toolkit 自身子選單及確認畫面：`0` 返回主選單、`00` 完全退出；唯讀結果畫面亦可直接按 Enter 返回。
 - Ctrl+C 在互動 Toolkit 退出；正在執行的操作仍遵循原有回滾或錯誤處理。Socat/DDNS 為獨立上游原選單，不攔截其輸入；原工具退出後返回 Toolkit，Ctrl+C 可直接退出 Toolkit（正常終端前景進程群組）。
 - 不修改 Socat/DDNS 自身的退出鍵、安裝器、更新來源及服務。

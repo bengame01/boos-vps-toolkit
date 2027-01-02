@@ -92,7 +92,7 @@ menu(){
 17 BOOS Node Encryption 節點加密（唯讀）
 18 BOOS Network Optimizer 網絡優化（唯讀）
 19. 完全解除安裝
-00. 完全退出 Toolkit
+0. 完全退出 Toolkit
 MENU
 }
 ssh_root_menu(){ /usr/bin/python3 -B "$BUNDLE/lib/ssh-root.py"; }
@@ -199,7 +199,7 @@ if [[ ! -t 0 ]]; then menu; exit 0; fi
 while true; do
   menu
   read -r -p '請輸入功能編號：' choice || exit 0
-  case "$choice" in 00) exit 0;; 0) continue;; esac
+  case "$choice" in 0|00) exit 0;; esac
   action "$choice"; rc=$?
   case "$rc" in 90) exit 0;; 130) exit 130;; esac
   if [[ $MANAGE == 1 ]]; then

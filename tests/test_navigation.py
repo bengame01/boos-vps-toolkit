@@ -69,8 +69,10 @@ class Navigation(unittest.TestCase):
                 except ProcessLookupError:pass
                 os.waitpid(pid,0)
             os.close(fd)
-    def test_main_zero_redraw_and_double_zero_exit(self):
-        self.session([("請輸入功能編號：",b"0\n"),("請輸入功能編號：",b"00\n")],0)
+    def test_main_zero_exit(self):
+        self.session([("請輸入功能編號：",b"0\n")],0)
+    def test_main_double_zero_legacy_exit(self):
+        self.session([("請輸入功能編號：",b"00\n")],0)
     def test_readonly_return(self):
         self.session([("請輸入功能編號：",b"06\n"),("Enter 返回選單",b"0\n"),("請輸入功能編號：",b"00\n")],0)
     def test_readonly_exit(self):
