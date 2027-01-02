@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # BOOS Toolkit feature preview; ANTI-CC only writes private preview config.
 set -u
-VERSION=1.0.0-dev.5
+VERSION=1.0.0-dev.6
 BUNDLE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 source "$BUNDLE/lib/bridge.sh"
 source "$BUNDLE/lib/module-install.sh"
