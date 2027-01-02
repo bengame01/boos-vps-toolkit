@@ -33,6 +33,13 @@ class Checks(unittest.TestCase):
   p=self.repo/"modules/anti-cc/manager.py";p.parent.mkdir(parents=True);p.write_text("def broken(\n");manifest(self.repo)
   with self.assertRaises(u.UpdateError):u.verify(self.repo)
   p.write_text("print(1)\n");manifest(self.repo);u.verify(self.repo)
+ def test_monitor_required(self):
+  (self.repo/"VERSION").write_text("1.0.0-dev.6\n")
+  mod=self.repo/"modules/anti-cc";mod.mkdir(parents=True);(mod/"manager.py").write_text("print(1)\n");manifest(self.repo)
+  with self.assertRaises(u.UpdateError):u.verify(self.repo)
+  (mod/"monitor.py").write_text("def broken(\n");manifest(self.repo)
+  with self.assertRaises(u.UpdateError):u.verify(self.repo)
+  (mod/"monitor.py").write_text("print(1)\n");manifest(self.repo);u.verify(self.repo)
  def test_bad_hash(self):
   (self.repo/"boos").write_text("changed")
   with self.assertRaises(u.UpdateError):u.verify(self.repo)
