@@ -1,0 +1,23 @@
+{
+  "carrier": "CTCC",
+  "probe_id": "CTCC-TEST-01",
+  "access": "home",
+  "session": "peak",
+  "rounds": 3,
+  "endpoints": [
+    {
+      "id": "HK-CANDIDATE",
+      "ipv4": "192.0.2.10",
+      "ipv6": "2001:db8::10",
+      "tcp_port": 443,
+      "iperf_port": 5201
+    },
+    {
+      "id": "JP-CANDIDATE",
+      "ipv4": "198.51.100.10",
+      "ipv6": null,
+      "tcp_port": 443,
+      "iperf_port": 5201
+    }
+  ]
+}

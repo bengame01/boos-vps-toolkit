@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""Pin current v1.0.5 menu and helper files, stage a new isolated preview, no install."""
+import hashlib
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+ROOT=pathlib.Path(__file__).resolve().parents[1]
+PINS={
+"toolkit-menu":"0f9e4269ed2d7ee4d3aefa8050639e6b19e3e06b04080231800fc8062cbe0de3",
+"VERSION":"8c54bfab7f1ae9bd1a7148eae41e7b0a8f4ad3726e0cac70f823a2d45db9e60c",
+"lib/bridge.sh":"6d547cb00c4daca87f6b311dde159b693adb2cfbb8fa6fbdafe6938b099fbc69",
+"lib/module-install.sh":"1366933f37c69e55455752b41462bb246b4877f0a7312f1af429303739a50d23"}
+MODULES=("boos-network.py","net02.py","net03.py","net04.py")
+def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
+def patch_menu(s, digests):
+    pattern=r"(?ms)^    18\|network-optimizer\)\n.*?^      ;;$"
+    if len(re.findall(pattern,s))!=1: raise ValueError("18 anchor changed")
+    block=['    18|network-optimizer)', '      local module="$BUNDLE/vendor/network-optimizer-net04"']
+    for name in MODULES:
+        block.append(f'      bridge_file_sha "$module/{name}" {digests[name]} || {{ echo "NET-04 integrity check failed" >&2; return 3; }}')
+    block.append("""      /usr/bin/python3 -I -B -c 'import runpy,sys; from pathlib import Path; p=Path(sys.argv.pop(1)); sys.path.insert(0,str(p.parent)); runpy.run_path(str(p),run_name="__main__")' "$module/boos-network.py" menu""")
+    block.append('      ;;')
+    return re.sub(pattern,lambda _: "\n".join(block),s,count=1)
+def stage(src,dst):
+    src=src.resolve(); dst=dst.absolute()
+    if dst.exists() or dst.is_symlink() or not dst.parent.is_dir() or src in dst.resolve().parents: raise ValueError("new separate preview directory required")
+    for n,h in PINS.items():
+        p=src/n
+        if not p.is_file() or any(x.is_symlink() for x in (p,*p.parents) if x!=src.parent) or sha(p)!=h: raise ValueError("Toolkit file mismatch: "+n)
+    dst.mkdir(mode=0o700)
+    try:
+        for n in PINS:
+            target=dst/n; target.parent.mkdir(exist_ok=True,parents=True); shutil.copyfile(src/n,target)
+        vendor=dst/"vendor"/"network-optimizer-net04";vendor.mkdir(parents=True)
+        for n in MODULES: shutil.copyfile(ROOT/n,vendor/n)
+        menu=dst/"toolkit-menu"; text=patch_menu(menu.read_text(),{n:sha(vendor/n) for n in MODULES})
+        # Preview ONLY: prevent calling other toolkit actions, including inherited installer/updater.
+        marker='if [[ ${1:-} == --installed ]]; then'
+        if text.count(marker)!=1: raise ValueError("entry anchor changed")
+        text=text.replace(marker,'''if [[ $# != 1 || ( ${1:-} != 18 && ${1:-} != network-optimizer ) ]]; then
+  echo 'NET-04 isolated preview: only 18 / network-optimizer permitted' >&2
+  exit 2
+fi
+'''+marker,1)
+        menu.write_text(text)
+        subprocess.run(["/bin/bash","-n",str(menu)],check=True,timeout=5)
+    except BaseException:
+        shutil.rmtree(dst);raise
+    print("隔離預覽，無安裝：bash",dst/"toolkit-menu","18")
+if __name__=="__main__":
+    if len(sys.argv)!=3:sys.exit("Usage: stage-preview.py SOURCE NEW_PREVIEW_DIRECTORY")
+    try:stage(pathlib.Path(sys.argv[1]),pathlib.Path(sys.argv[2]))
+    except (ValueError,OSError,subprocess.SubprocessError) as e:sys.exit("ABORT: "+str(e))
