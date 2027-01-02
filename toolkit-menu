@@ -101,7 +101,8 @@ manage_action(){
   local module=$1
   shift
   case "$module" in
-    socat|ddns) module_open "$BUNDLE" "$module" "$@";;
+    socat) BOOS_TOOLKIT_NAV=1 module_open "$BUNDLE" "$module" "$@";;
+    ddns) module_open "$BUNDLE" "$module" "$@";;
     ssh) (($#==0)) || return 2; ssh_root_menu;;
     uninstall) (($#==0)) && [[ $INSTALLED == 1 ]] || return 2; uninstall_menu;;
     *) echo '此項只提供唯讀診斷。'; return 2;;
