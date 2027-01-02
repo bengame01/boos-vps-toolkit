@@ -14,7 +14,7 @@ import subprocess
 import sys
 import tempfile
 
-VERSION = "1.0.0-dev.1"
+VERSION = "1.0.0-dev.2"
 TABLE = "boos_anti_cc_lab"
 # Per source IP + destination port SYN packets, not HTTP requests.
 LEVELS = {0: (0, 0), 1: (120, 240), 2: (60, 120), 3: (30, 60), 4: (15, 30)}
@@ -217,14 +217,14 @@ def stats():
         print("Fail2ban:", p.stdout.strip() or "未核實", "（只讀、不替換）")
     except (OSError, subprocess.SubprocessError):
         print("Fail2ban: 未核實")
-    print("此等數值不是攻擊證據；未啟用持續監測或告警。")
+    print("此等數值不是攻擊證據；持續監測須另行啟動，永不自動封鎖。")
 
 
 def menu(path):
     while True:
         c = load_state(path)["config"]
         print(f"\nBOOS ANTI-CC v{VERSION} | LEVEL {c['level']} | DRY RUN")
-        print("1 狀態及監測快照\n2 隔離 nft 語法檢查\n3 設定防護級別\n4 Socat 端口識別／選定\n5 IP 白名單\n6 手動封鎖／解除\n7 TCP 統計\n8 備份／回滾\n9 預覽啟用／停止\n10 顯示 nft 規則\n0 返回")
+        print("1 狀態及監測快照\n2 隔離 nft 語法檢查\n3 設定防護級別\n4 Socat 端口識別／選定\n5 IP 白名單\n6 手動封鎖／解除\n7 TCP 統計\n8 備份／回滾\n9 預覽啟用／停止\n10 顯示 nft 規則\n11 智能監測快照（5 秒）\n12 持續監測測試（60 秒）\n0 返回")
         try:
             choice = input("選項：").strip()
             if choice == "0": return
@@ -259,13 +259,17 @@ def menu(path):
                 elif op == "rollback": change(path, rollback=True)
             elif choice == "9": change(path, lambda old: dict(old, enabled=not old["enabled"]))
             elif choice == "10": print(render(c))
+            elif choice in ("11", "12"):
+                monitor = Path(__file__).resolve().with_name("monitor.py")
+                args = [sys.executable, "-B", str(monitor), "--interval", "5", "--seconds", "5"] if choice == "11" else [sys.executable, "-B", str(monitor), "--watch", "--interval", "15", "--seconds", "60"]
+                subprocess.run(args, check=True, timeout=75)
             else: print("無效選項")
         except EOFError: return
         except (ValueError, OSError, subprocess.SubprocessError) as exc: print("未完成：", exc)
 
 
 def main():
-    parser = argparse.ArgumentParser(description="ANTI-CC dev.1：只讀／配置預覽，禁止正式防火牆操作")
+    parser = argparse.ArgumentParser(description="ANTI-CC dev.2：只讀／配置預覽，禁止正式防火牆操作")
     parser.add_argument("--state-dir", type=Path, default=DEFAULT_DIR)
     parser.add_argument("action", nargs="?", choices=("status", "menu", "dry-run", "lab-check", "stats", "version"), default="menu")
     args = parser.parse_args()
