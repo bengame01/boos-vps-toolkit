@@ -4,7 +4,7 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 n=0
 pass(){ n=$((n+1)); printf 'PASS %02d %s\n' "$n" "$1"; }
 for f in toolkit-menu install.sh preview.sh tests/check.sh; do bash -n "$f"; pass "syntax $f"; done
-[[ "$(bash toolkit-menu --version)" == 1.0.4 ]]; pass 'version'
+[[ "$(bash toolkit-menu --version)" == 1.0.5 ]]; pass 'version'
 for i in $(seq 1 19); do bash toolkit-menu "$i" >/dev/null; pass "menu $i read-only entry returns"; done
 bash toolkit-menu | grep -q '16 已有 VPS'; pass 'non-interactive menu exits'
 if bash toolkit-menu '$(touch BAD)' >/dev/null 2>&1; then exit 1; fi

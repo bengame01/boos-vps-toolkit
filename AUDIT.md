@@ -80,3 +80,6 @@ Socat/DDNS 按需安裝確認更改為只接受大寫 YES。其他輸入、前�
 
 # v1.0.4 · 2027-01-02 · 解除安裝 Toolkit
 按用戶要求增加 19 及 boos uninstall。僅已安裝 root 互動管理，1 確認／0 取消，不輸入 YES 或 INSTALL。檢查現有 checkout、Toolkit 入口、更新鎖及 SSH 回滾交易；pending 或未知 SSH 交易、修改過的必要入口均停止。以 /opt 下同檔案系統原子移動保留 root-only checkout 及 Git 快取，備份已核實入口後移除；失敗盡量復原且不覆蓋未知指令。保留原 Socat、DDNS、SSH 配置、備份、服務及 .pre-stable；不涉及 apt 或 service stop/restart。198 項隔離測試（39+21+20+12+22+52+32）；未主動部署或在實機解除安裝。
+
+# v1.0.5 · 2027-01-02 · 完全解除安裝
+第19項名稱改為「19. 完全解除安裝」。按 1 確認後永久刪除已核實 Toolkit checkout、Git/版本快取及自身入口，並清除可核實的舊 .pre-stable、v1.0.4 removed-* 程式備份。不建立永久備份；先以私人同檔案系統臨時刪除區移動，開始永久刪除前若失敗可還原，開始刪除後若失敗明確報告可能殘留，不恢復破損 checkout。檢查 mountinfo（含 bind mount）、檔案系統邊界及 symlink-safe rmtree；未知舊備份、修改過的必要入口、更新鎖與待回滾 SSH 交易保護不變。原 Socat/DDNS/SSH 設定、SSH 回滾記錄及服務不刪除不重啟。205 項隔離測試（39+21+20+12+22+59+32），未實機剷除或部署 VPS。

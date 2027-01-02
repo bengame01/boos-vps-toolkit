@@ -30,16 +30,15 @@ class Tests(unittest.TestCase):
   for p in self.files[1:]:p.write_text("sentinel")
   self.baseline={p:p.read_bytes() for p in self.files}
  def tearDown(self):self.t.cleanup()
- def remove(self,verify=lambda p:None):return u.uninstall(self.root,lambda p:None,os.getuid(),verify)
+ def remove(self,verify=lambda p:None,verify_legacy=i.verify_legacy):return u.uninstall(self.root,lambda p:None,os.getuid(),verify,verify_legacy)
  def journal(self,phase):
   p=self.state/"transaction.json";p.write_text(json.dumps({"phase":phase}));p.chmod(0o600);return p
- def test_removes_only_toolkit_and_keeps_private_backup(self):
+ def test_removes_only_toolkit_without_backup(self):
   j=self.journal("confirmed");old=j.read_bytes()
-  backup,kept=self.remove()
+  kept,skipped=self.remove()
   self.assertFalse(self.base.exists());self.assertFalse(self.launcher.exists());self.assertFalse(self.profile.exists());self.assertFalse(self.shim.exists())
-  self.assertEqual(kept,[]);self.assertEqual(backup.stat().st_mode&0o777,0o700)
-  self.assertEqual((backup/"checkout/boos").read_text(),"toolkit")
-  self.assertEqual(len(json.loads((backup/"entrypoints.json").read_text())),3)
+  self.assertEqual(kept,[]);self.assertEqual(skipped,[])
+  self.assertEqual(list((self.root/"opt").iterdir()),[])
   self.assertEqual({p:p.read_bytes() for p in self.files},self.baseline)
   self.assertEqual(j.read_bytes(),old)
  def test_pending_ssh_blocks(self):
@@ -56,11 +55,11 @@ class Tests(unittest.TestCase):
   self.assertEqual(self.profile.read_text(),"custom");self.assertTrue(self.base.exists())
  def test_unknown_sbin_preserved(self):
   self.shim.write_text("custom")
-  backup,kept=self.remove()
+  kept,skipped=self.remove()
   self.assertEqual(self.shim.read_text(),"custom");self.assertIn(str(self.shim),kept)
  def test_dangling_sbin_symlink_preserved(self):
   self.shim.unlink();self.shim.symlink_to("/missing")
-  backup,kept=self.remove()
+  kept,skipped=self.remove()
   self.assertTrue(self.shim.is_symlink());self.assertIn(str(self.shim),kept)
  def test_corrupt_checkout_blocks(self):
   def reject(p):raise ValueError("bad checksum")
@@ -85,7 +84,45 @@ class Tests(unittest.TestCase):
  def test_noninteractive_never_uninstalls(self):
   with patch.object(u.sys,"argv",["uninstall.py"]),patch.object(u.os,"geteuid",return_value=0),patch.object(u.sys.stdin,"isatty",return_value=False),patch.object(u,"uninstall") as remove:
    self.assertEqual(u.main(),2);remove.assert_not_called()
- def test_previous_migration_backup_preserved(self):
+ def test_unknown_previous_migration_backup_preserved(self):
   old=self.root/"opt/boos-vps-toolkit.pre-stable";old.mkdir();(old/"sentinel").write_text("old")
-  self.remove();self.assertEqual((old/"sentinel").read_text(),"old")
+  kept,skipped=self.remove();self.assertEqual((old/"sentinel").read_text(),"old");self.assertIn(str(old),skipped)
+ def test_verified_previous_migration_backup_purged(self):
+  old=self.root/"opt/boos-vps-toolkit.pre-stable";old.mkdir();(old/"sentinel").write_text("old")
+  kept,skipped=self.remove(verify_legacy=lambda p,owner:None)
+  self.assertFalse(old.exists());self.assertEqual(skipped,[])
+ def previous_removed(self):
+  old=self.root/"opt/boos-vps-toolkit.removed-abcdefgh"
+  old.mkdir(mode=0o700);(old/"checkout").mkdir();(old/"checkout/boos").write_text("old")
+  (old/"entrypoints").mkdir(mode=0o700)
+  rows=[]
+  for n,(p,body,mode) in enumerate(i.entrypoints(self.root)):
+   b=old/"entrypoints"/str(n);b.write_text(body);b.chmod(0o600)
+   rows.append({"path":str(p.relative_to(self.root)),"mode":mode,"backup":str(n)})
+  m=old/"entrypoints.json";m.write_text(json.dumps(rows));m.chmod(0o600)
+  return old
+ def test_verified_previous_removed_backup_purged(self):
+  old=self.previous_removed();kept,skipped=self.remove()
+  self.assertFalse(old.exists());self.assertEqual(skipped,[])
+ def test_unknown_previous_removed_backup_preserved(self):
+  old=self.previous_removed();(old/"extra").write_text("unrelated")
+  kept,skipped=self.remove();self.assertIn(str(old),skipped);self.assertEqual((old/"extra").read_text(),"unrelated")
+ def test_backup_symlink_never_followed(self):
+  external=self.root/"external";external.mkdir();(external/"sentinel").write_text("keep")
+  old=self.root/"opt/boos-vps-toolkit.removed-abcdefgh";old.symlink_to(external)
+  kept,skipped=self.remove();self.assertIn(str(old),skipped);self.assertEqual((external/"sentinel").read_text(),"keep")
+ def test_mounted_directory_blocks_before_delete(self):
+  with patch.object(u,"mount_paths",return_value=[self.base/".git"]):
+   with self.assertRaises(ValueError):self.remove()
+  self.assertTrue(self.base.exists());self.assertTrue(self.launcher.exists())
+ def test_git_symlink_does_not_delete_external(self):
+  ext=self.root/"external";ext.mkdir();(ext/"sentinel").write_text("keep")
+  (self.base/".git/external").symlink_to(ext)
+  self.remove();self.assertEqual((ext/"sentinel").read_text(),"keep")
+ def test_delete_failure_does_not_claim_success_or_restore_partial_checkout(self):
+  with patch.object(u.shutil,"rmtree",side_effect=OSError("fixture failure")):
+   with self.assertRaisesRegex(ValueError,"剷除未完成"):self.remove()
+  self.assertFalse(self.base.exists());self.assertFalse(self.launcher.exists())
+  self.assertEqual(len(list((self.root/"opt").glob(".boos-toolkit-purge-*"))),1)
+  self.assertEqual({p:p.read_bytes() for p in self.files},self.baseline)
 if __name__=="__main__":unittest.main()

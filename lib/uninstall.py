@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Detach only the Toolkit, with a private quarantine backup. Never remove modules."""
+"""Permanently remove only verified Toolkit artifacts. Never remove modules."""
 import contextlib
 import fcntl
 import importlib.util
@@ -7,6 +7,9 @@ import json
 import os
 from pathlib import Path
 import stat
+import re
+import shutil
+import subprocess
 import sys
 import tempfile
 
@@ -46,10 +49,76 @@ def put_file(path,body,mode):
     with os.fdopen(fd,"w") as f:
         f.write(body);f.flush();os.fsync(f.fileno());os.fchmod(f.fileno(),mode)
 
-def uninstall(root=P("/"),check=installer.secure_dir,owner=0,verify=updater.verify):
+def mount_paths():
+    # Linux mountinfo captures bind mounts too, even when st_dev is unchanged.
+    def unescape(value):
+        return re.sub(r"\\([0-7]{3})",lambda m:chr(int(m.group(1),8)),value)
+    with open("/proc/self/mountinfo",encoding="utf-8") as f:
+        return [P(unescape(line.split()[4])) for line in f]
+
+def safe_tree(path,check):
+    check(path)
+    if not stat.S_ISDIR(path.lstat().st_mode):raise ValueError("not a directory")
+    if not shutil.rmtree.avoids_symlink_attacks:
+        raise ValueError("目前平台無安全目錄刪除支援")
+    for m in mount_paths():
+        if m==path or path in m.parents:raise ValueError("存在掛載點；拒絕剷除："+str(m))
+    dev=path.lstat().st_dev
+    def fail(e):raise e
+    for base,dirs,files in os.walk(path,followlinks=False,onerror=fail):
+        for name in dirs+files:
+            p=P(base)/name
+            st=p.lstat()
+            if not stat.S_ISLNK(st.st_mode) and st.st_dev!=dev:
+                raise ValueError("跨檔案系統；拒絕剷除："+str(p))
+
+def prior_backups(root,check,owner,verify,verify_legacy):
+    opt=root/"opt"
+    expected={str(p.relative_to(root)):(body,mode) for p,body,mode in installer.entrypoints(root)}
+    expected["usr/local/sbin/boos"]=(installer.ROOT_COMMAND,0o755)
+    verified=[];skipped=[]
+    legacy=opt/"boos-vps-toolkit.pre-stable"
+    if not installer.absent(legacy):
+        try:
+            safe_tree(legacy,check);verify_legacy(legacy,owner=owner);verify(legacy);verified.append(legacy)
+        except (OSError,ValueError,KeyError,TypeError,subprocess.SubprocessError,updater.UpdateError):skipped.append(str(legacy))
+    for backup in sorted(opt.glob("boos-vps-toolkit.removed-*")):
+        try:
+            if not re.fullmatch(r"boos-vps-toolkit\.removed-[a-z0-9_]{8}",backup.name):
+                raise ValueError("unknown backup name")
+            safe_tree(backup,check)
+            if backup.stat().st_mode&0o777!=0o700:raise ValueError("unknown backup mode")
+            if {p.name for p in backup.iterdir()}!={"checkout","entrypoints","entrypoints.json"}:
+                raise ValueError("unknown backup layout")
+            check(backup/"entrypoints");check(backup/"checkout")
+            manifest=backup/"entrypoints.json"
+            st=installer.known_file(manifest,owner=owner)
+            if st.st_mode&0o777!=0o600 or st.st_size>4096:raise ValueError("unknown backup manifest")
+            rows=json.loads(manifest.read_text())
+            if not isinstance(rows,list) or len(rows)>3:raise ValueError("unknown backup entries")
+            names=set();paths=set()
+            for idx,row in enumerate(rows):
+                if not isinstance(row,dict) or set(row)!={"path","mode","backup"}:raise ValueError("unknown backup record")
+                rel=row["path"];name=row["backup"]
+                if rel not in expected or rel in paths or name!=str(idx):raise ValueError("unknown backup entry")
+                body,mode=expected[rel]
+                if row["mode"]!=mode:raise ValueError("unknown backup entry mode")
+                st=installer.known_file(backup/"entrypoints"/name,body,owner)
+                if st.st_mode&0o777!=0o600:raise ValueError("unknown backup body mode")
+                names.add(name);paths.add(rel)
+            if {p.name for p in (backup/"entrypoints").iterdir()}!=names:
+                raise ValueError("unknown backup files")
+            verify(backup/"checkout")
+            verified.append(backup)
+        except (OSError,ValueError,KeyError,TypeError,AttributeError,subprocess.SubprocessError,updater.UpdateError):
+            skipped.append(str(backup))
+    return verified,skipped
+
+def uninstall(root=P("/"),check=installer.secure_dir,owner=0,verify=updater.verify,verify_legacy=installer.verify_legacy):
     base=root/"opt/boos-vps-toolkit"
     state=root/"var/lib/boos-toolkit-ssh-root"
     check(base);check(base.parent)
+    safe_tree(base,check)
     check(base/".git")
     cache=base/".git/boos-toolkit-cache"
     cache.mkdir(mode=0o700,exist_ok=True)
@@ -61,6 +130,8 @@ def uninstall(root=P("/"),check=installer.secure_dir,owner=0,verify=updater.veri
             stack.enter_context(locked(state/"lock",owner))
         check_ssh(state,check,owner)
         verify(base)
+        safe_tree(base,check)
+        old_backups,skipped=prior_backups(root,check,owner,verify,verify_legacy)
         candidates=list(installer.entrypoints(root))
         candidates.append((root/"usr/local/sbin/boos",installer.ROOT_COMMAND,0o755))
         entries=[]; kept=[]
@@ -77,41 +148,48 @@ def uninstall(root=P("/"),check=installer.secure_dir,owner=0,verify=updater.veri
         # with unknown content; stop rather than guessing their purpose.
         if any(str(p) in kept for p,_,_ in candidates[:2]):
             raise ValueError("Toolkit 原入口曾被修改；不移除，請先核對")
-        backup=P(tempfile.mkdtemp(prefix="boos-vps-toolkit.removed-",dir=base.parent))
-        removed=[];moved=False
+        # Temporarily detach into a private same-filesystem deletion staging area.
+        # No backup is kept after successful purge. Reversible until deletion starts.
+        stage=P(tempfile.mkdtemp(prefix=".boos-toolkit-purge-",dir=base.parent))
+        removed=[];moved=[]
         try:
-            (backup/"entrypoints").mkdir(mode=0o700)
-            for idx,(p,body,mode,_,_) in enumerate(entries):
-                put_file(backup/"entrypoints"/str(idx),body,0o600)
-            put_file(backup/"entrypoints.json",json.dumps([{"path":str(p.relative_to(root)),"mode":mode,"backup":str(idx)} for idx,(p,_,mode,_,_) in enumerate(entries)],indent=2)+"\n",0o600)
-            # Both paths under /opt; atomic move preserves checkout including Git cache.
-            os.rename(base,backup/"checkout");moved=True
+            for original in [base,*old_backups]:
+                target=stage/original.name
+                os.rename(original,target);moved.append((original,target))
             for p,body,mode,dev,ino in entries:
                 st=installer.known_file(p,body,owner)
                 if (st.st_dev,st.st_ino,st.st_mode&0o777)!=(dev,ino,mode):
                     raise ValueError("entry changed during uninstall")
                 p.unlink();removed.append((p,body,mode))
+            safe_tree(stage,check)
         except BaseException:
-            # No overwrite: on a concurrent root edit keep the private backup.
-            if moved and installer.absent(base):os.rename(backup/"checkout",base)
+            for original,target in reversed(moved):
+                if installer.absent(original):os.rename(target,original)
             for p,body,mode in reversed(removed):
                 if installer.absent(p):put_file(p,body,mode)
+            if not any(stage.iterdir()):stage.rmdir()
             raise
-        return backup,kept
+        try:
+            shutil.rmtree(stage)
+        except (OSError,KeyboardInterrupt) as e:
+            # Deletion may already be partial; never restore a damaged checkout.
+            raise ValueError("剷除未完成，可能有殘留："+str(stage)+"；"+str(e)) from e
+        return kept,skipped
 
 def main():
     if len(sys.argv)!=1 or os.geteuid()!=0 or not sys.stdin.isatty() or not sys.stdout.isatty():
         print("只限已安裝 root 互動管理入口。",file=sys.stderr);return 2
     print("只解除安裝 BOOS VPS Toolkit；保留 Socat、DDNS、SSH、其他服務及原設定。")
-    print("請先退出其他 Toolkit 選單；備份會保留於 /opt，不刪除 SSH 回滾記錄。")
+    print("請先退出其他 Toolkit 選單；永久刪除已核實 Toolkit 程式、版本快取及自身舊備份，無法由 Toolkit 回滾；保留 SSH 回滾記錄。")
     try:
-        if input("1. 解除安裝 / 0. 返回：").strip()!="1":return 4
-        backup,kept=uninstall()
-        print("Toolkit 已解除安裝。私人備份："+str(backup))
+        if input("1. 完全解除安裝 / 0. 返回：").strip()!="1":return 4
+        kept,skipped=uninstall()
+        print("現有 Toolkit 已解除安裝；不保留本次程式備份。" if skipped or kept else "Toolkit 已完全解除安裝；不保留程式備份。")
         for path in kept:print("保留未知同名指令："+path)
+        for path in skipped:print("未核實舊備份，不擅自刪除："+path)
         print("重新登入 SSH 可清除舊 Bash function；原 Socat 入口 /usr/local/bin/boos 不變。")
         return 0
-    except (OSError,ValueError,KeyError,TypeError,EOFError,KeyboardInterrupt,updater.UpdateError) as e:
+    except (OSError,ValueError,KeyError,TypeError,EOFError,KeyboardInterrupt,subprocess.SubprocessError,updater.UpdateError) as e:
         print("解除安裝停止："+str(e),file=sys.stderr)
         return 2
 if __name__=="__main__":sys.exit(main())

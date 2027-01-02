@@ -91,7 +91,7 @@ menu(){
 16 已有 VPS 安全檢查
 17 BOOS Node Encryption 節點加密（唯讀）
 18 BOOS Network Optimizer 網絡優化（唯讀）
-19 解除安裝 BOOS Toolkit（保留原工具）
+19. 完全解除安裝
 00 退出
 MENU
 }
@@ -161,7 +161,7 @@ action(){
       run tc qdisc show
       echo '不修改 BBR、MTU、路由或防火牆。'
       ;;
-    19|uninstall) echo "唯讀：只解除安裝 Toolkit，保留原工具及設定；需已安裝 root 互動終端。";;
+    19|uninstall) echo "唯讀：完全解除安裝 Toolkit，不保留已核實 Toolkit 備份，保留原工具及設定；需已安裝 root 互動終端。";;
     network-assessment)
       bash "$BUNDLE/vendor/network-optimizer/install.sh" dry-run;;
     full-audit)
