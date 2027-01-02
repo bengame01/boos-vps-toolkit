@@ -1,0 +1,107 @@
+{
+  "normal": {
+    "mode": "SIMULATION",
+    "restored": true,
+    "errors": [],
+    "conflicts": [],
+    "restore_errors": [],
+    "original": {
+      "net.ipv4.tcp_congestion_control": "cubic",
+      "lab.qdisc": "fq_codel",
+      "lab.mtu": 1500
+    },
+    "final": {
+      "net.ipv4.tcp_congestion_control": "cubic",
+      "lab.qdisc": "fq_codel",
+      "lab.mtu": 1500
+    },
+    "os_writes": 0,
+    "memory_writes": 6
+  },
+  "partial_failure": {
+    "mode": "SIMULATION",
+    "restored": true,
+    "errors": [
+      "fixture injected write error"
+    ],
+    "conflicts": [],
+    "restore_errors": [],
+    "original": {
+      "net.ipv4.tcp_congestion_control": "cubic",
+      "lab.qdisc": "fq_codel",
+      "lab.mtu": 1500
+    },
+    "final": {
+      "net.ipv4.tcp_congestion_control": "cubic",
+      "lab.qdisc": "fq_codel",
+      "lab.mtu": 1500
+    },
+    "os_writes": 0,
+    "memory_writes": 3
+  },
+  "readback_mismatch": {
+    "mode": "SIMULATION",
+    "restored": false,
+    "errors": [
+      "readback mismatch"
+    ],
+    "conflicts": [
+      "lab.qdisc"
+    ],
+    "restore_errors": [],
+    "original": {
+      "net.ipv4.tcp_congestion_control": "cubic",
+      "lab.qdisc": "fq_codel",
+      "lab.mtu": 1500
+    },
+    "final": {
+      "net.ipv4.tcp_congestion_control": "cubic",
+      "lab.qdisc": "fixture-readback-mismatch",
+      "lab.mtu": 1500
+    },
+    "os_writes": 0,
+    "memory_writes": 3
+  },
+  "concurrent_change": {
+    "mode": "SIMULATION",
+    "restored": false,
+    "errors": [],
+    "conflicts": [
+      "lab.qdisc"
+    ],
+    "restore_errors": [],
+    "original": {
+      "net.ipv4.tcp_congestion_control": "cubic",
+      "lab.qdisc": "fq_codel",
+      "lab.mtu": 1500
+    },
+    "final": {
+      "net.ipv4.tcp_congestion_control": "cubic",
+      "lab.qdisc": "third-party",
+      "lab.mtu": 1500
+    },
+    "os_writes": 0,
+    "memory_writes": 5
+  },
+  "rollback_failure": {
+    "mode": "SIMULATION",
+    "restored": false,
+    "errors": [],
+    "conflicts": [],
+    "restore_errors": [
+      "lab.mtu"
+    ],
+    "original": {
+      "net.ipv4.tcp_congestion_control": "cubic",
+      "lab.qdisc": "fq_codel",
+      "lab.mtu": 1500
+    },
+    "final": {
+      "net.ipv4.tcp_congestion_control": "cubic",
+      "lab.qdisc": "fq_codel",
+      "lab.mtu": 1400
+    },
+    "os_writes": 0,
+    "memory_writes": 6
+  }
+}

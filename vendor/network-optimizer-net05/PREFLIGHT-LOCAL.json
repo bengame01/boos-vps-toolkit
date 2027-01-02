@@ -1,0 +1,27 @@
+{
+  "schema": "boos-net03-preflight",
+  "role": "probe",
+  "dependencies": {
+    "ip": true,
+    "tc": true,
+    "ping": false,
+    "traceroute": false,
+    "iperf3": false
+  },
+  "missing": [
+    "ping",
+    "traceroute",
+    "iperf3"
+  ],
+  "dependency_check_pass": false,
+  "runtime_authorized": false,
+  "writes": 0,
+  "network_packets_sent": 0,
+  "manual_checks": [
+    "指定並核實隔離 VPS、客戶端電訊商及測試端授權",
+    "獨立 console/管理路徑與可復原映像",
+    "確認無正式 Socat/V2bX/ANTI-CC 或其他業務",
+    "兩端時間同步、固定測試端口和負載",
+    "iperf3 server 已在授權測試端限制來源；依賴存在不代表權限可用"
+  ]
+}
