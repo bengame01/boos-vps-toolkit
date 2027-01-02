@@ -1,0 +1,11 @@
+{
+  "mode": "isolated-namespace",
+  "knob": "bbr",
+  "host_writes": 0,
+  "namespace_verified": false,
+  "status": "BLOCKED",
+  "write_attempts": 0,
+  "error": "ip Cannot open netlink socket: Operation not permitted",
+  "parent_namespace_unchanged": true,
+  "permanent_apply": false
+}
