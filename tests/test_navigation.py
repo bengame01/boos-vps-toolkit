@@ -5,6 +5,7 @@ from pathlib import Path
 import pty
 import select
 import signal
+import subprocess
 import time
 import unittest
 from unittest.mock import patch
@@ -74,6 +75,30 @@ class Navigation(unittest.TestCase):
         self.session([("請輸入功能編號：",b"06\n"),("Enter 返回選單",b"0\n"),("請輸入功能編號：",b"00\n")],0)
     def test_readonly_exit(self):
         self.session([("請輸入功能編號：",b"06\n"),("Enter 返回選單",b"00\n")],0)
+    def test_socat_child_navigation(self):
+        # Real routing functions and main loop, with a fake external manager
+        # and install blocked. No actual installed module or root required.
+        menu=(ROOT/"toolkit-menu").read_text()
+        manage=menu.split("manage_action(){",1)[1].split("\naction(){",1)[0]
+        modules=(ROOT/"lib/module-install.sh").read_text()
+        loop=menu[menu.rindex("while true; do\n  menu"):]
+        setup=r"""
+MANAGE=1
+BUNDLE=fixture
+menu(){ echo MAIN_MENU; }
+module_socat_path(){ :; }
+bridge_plan(){ BRIDGE_CMD=(bash -c '[[ $BOOS_TOOLKIT_NAV == 1 ]] || exit 81; echo CHILD_MENU; read -r key; case "$key" in 0) exit 0;; 00) exit 90;; *) exit 82;; esac'); }
+bridge_exec(){ "$@"; }
+module_markers(){ return 0; }
+module_install(){ exit 83; }
+action(){ manage_action socat; }
+"""
+        script=setup+"\nmanage_action(){"+manage+"\nmodule_open(){"+modules.split("module_open(){",1)[1]+"\n"+loop
+        for keys, count in (("02\n0\n00\n",2),("02\n00\n",1)):
+            result=subprocess.run(["bash","-c",script],input=keys,text=True,capture_output=True,timeout=5)
+            self.assertEqual(result.returncode,0,result.stderr)
+            self.assertEqual(result.stdout.count("MAIN_MENU"),count,result.stdout)
+            self.assertEqual(result.stdout.count("CHILD_MENU"),1,result.stdout)
     def test_ctrl_c(self):
         self.session([("請輸入功能編號：",b"\x03")],130)
 
