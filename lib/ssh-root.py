@@ -288,14 +288,19 @@ class Manager:
             print("Root SSH 政策："+p.get("permitrootlogin","unknown"))
         except (Refusal,OSError):print("Root SSH 生效設定未核實；不自動更改。")
 
+def menu_input(prompt):
+    value=input(prompt).strip()
+    if value=="00":raise SystemExit(90)
+    return value
+
 def menu():
     if os.geteuid()!=0 or not sys.stdin.isatty() or not sys.stdout.isatty():raise Refusal("只限 root 互動終端")
     m=Manager();m.status()
-    print("1. 選取現有公鑰並設定 Root 登入（5 分鐘回滾保護）\n2. 從新 root SSH 連線確認\n3. 還原上一筆 SSH 設定\n0. 返回")
-    op=input("選項：").strip()
+    print("1. 選取現有公鑰並設定 Root 登入（5 分鐘回滾保護）\n2. 從新 root SSH 連線確認\n3. 還原上一筆 SSH 設定\n0. 返回選單\n00. 完全退出 Toolkit")
+    op=menu_input("選項：")
     if op=="0":return
     if op=="3":
-        if input("1. 確認回滾 / 0. 返回：").strip()=="1":print("已還原" if m.rollback() else "無可回滾交易")
+        if menu_input("1. 確認回滾 / 0. 返回選單 / 00. 完全退出 Toolkit：")=="1":print("已還原" if m.rollback() else "無可回滾交易")
         return
     c=connection(os.environ.get("SSH_CONNECTION",""))
     if op=="2":
@@ -308,13 +313,13 @@ def menu():
         except (Refusal,OSError,KeyError,UnicodeError):pass
     if not choices:raise Refusal("沒有合適公鑰。")
     for i,(a,k,fp) in enumerate(choices,1):print(f"{i}. {a} {fp}")
-    n=input("選取一個已核實屬於你嘅公鑰（0 返回）：").strip()
+    n=menu_input("選取一個已核實屬於你嘅公鑰（0 返回選單 / 00 完全退出 Toolkit）：")
     if not n.isdecimal() or not 1<=int(n)<=len(choices):return
     a,k,fp=choices[int(n)-1]
     plan=m.make_plan(k,c)
     print(f"只新增所選公鑰 {fp}；原帳號及公鑰保留。"+("將啟用公鑰專用 Root 並 reload SSH。" if "drop" in plan["changes"] else "不修改 sshd 設定或 reload。"))
     print("保留本連線及 Console，5 分鐘內用新 root SSH 連線測試並選 01 → 2，否則由系統嘗試回滾。")
-    if input("1. 確認所選公鑰屬於你並執行 / 0. 返回：").strip()!="1":return
+    if menu_input("1. 確認所選公鑰屬於你並執行 / 0. 返回選單 / 00. 完全退出 Toolkit：")!="1":return
     m.apply(k,c);print("已套用，等待新 root SSH 連線確認。")
 
 if __name__=="__main__":
@@ -324,5 +329,7 @@ if __name__=="__main__":
             Manager().rollback(expire=True)
         elif not sys.argv[1:]:menu()
         else:raise Refusal("不支援參數")
-    except (Refusal,OSError,subprocess.SubprocessError,ValueError,EOFError,KeyboardInterrupt) as e:
+    except KeyboardInterrupt:
+        print("已退出 Toolkit",file=sys.stderr);sys.exit(130)
+    except (Refusal,OSError,subprocess.SubprocessError,ValueError,EOFError) as e:
         print("SSH Root 操作停止："+str(e),file=sys.stderr);sys.exit(2)

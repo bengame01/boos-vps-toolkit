@@ -182,14 +182,18 @@ def main():
     print("只解除安裝 BOOS VPS Toolkit；保留 Socat、DDNS、SSH、其他服務及原設定。")
     print("請先退出其他 Toolkit 選單；永久刪除已核實 Toolkit 程式、版本快取及自身舊備份，無法由 Toolkit 回滾；保留 SSH 回滾記錄。")
     try:
-        if input("1. 完全解除安裝 / 0. 返回：").strip()!="1":return 4
+        choice=input("1. 完全解除安裝 / 0. 返回選單 / 00. 完全退出 Toolkit：").strip()
+        if choice=="00":return 90
+        if choice!="1":return 4
         kept,skipped=uninstall()
         print("現有 Toolkit 已解除安裝；不保留本次程式備份。" if skipped or kept else "Toolkit 已完全解除安裝；不保留程式備份。")
         for path in kept:print("保留未知同名指令："+path)
         for path in skipped:print("未核實舊備份，不擅自刪除："+path)
         print("重新登入 SSH 可清除舊 Bash function；原 Socat 入口 /usr/local/bin/boos 不變。")
         return 0
-    except (OSError,ValueError,KeyError,TypeError,EOFError,KeyboardInterrupt,subprocess.SubprocessError,updater.UpdateError) as e:
+    except KeyboardInterrupt:
+        print("解除安裝停止",file=sys.stderr);return 130
+    except (OSError,ValueError,KeyError,TypeError,EOFError,subprocess.SubprocessError,updater.UpdateError) as e:
         print("解除安裝停止："+str(e),file=sys.stderr)
         return 2
 if __name__=="__main__":sys.exit(main())
