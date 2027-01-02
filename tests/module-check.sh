@@ -45,7 +45,7 @@ rc=0; module_ddns_install "$d" </dev/null || rc=$?
 (
  bundle=$PWD
  upgrades=0
- module_socat_install(){ upgrades=$((upgrades+1)); }
+ module_socat_locked_install(){ upgrades=$((upgrades+1)); }
  module_socat_version(){ echo "$CURRENT"; }
  CURRENT=1.2.1; module_socat_update "$bundle"; [[ $upgrades == 1 ]]
  CURRENT=1.2.3; module_socat_update "$bundle"; [[ $upgrades == 1 ]]

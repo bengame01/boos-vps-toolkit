@@ -34,6 +34,7 @@ module_socat_install(){
  bash "$installer" --dry-run || return $?
  bash "$installer" --install
 }
+module_socat_locked_install(){ /usr/bin/python3 -B "$1/lib/socat-upgrade.py" "$1"; }
 module_socat_version(){ /usr/local/sbin/socat-manager-dual --version; }
 module_socat_update(){
  local bundle=$1 current wanted
@@ -42,7 +43,7 @@ module_socat_update(){
  [[ $current =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && $wanted =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || return 3
  [[ $current != "$wanted" && $(printf '%s\n' "$current" "$wanted" | sort -V | head -1) == "$current" ]] || return 0
  echo "Socat 內置版本升級：$current → $wanted"
- module_socat_install "$bundle"
+ module_socat_locked_install "$bundle"
 }
 module_install(){
  local module=$1 bundle=${2:-}
