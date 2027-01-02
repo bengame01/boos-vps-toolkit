@@ -7,6 +7,7 @@ BUNDLE=fixture; MANAGE=1; INSTALLED=1; SOCAT=fixture; DDNS=fixture
 calls=()
 module_open(){ calls+=("open:$2"); }
 ssh_root_menu(){ calls+=("open:ssh"); }
+uninstall_menu(){ calls+=("open:uninstall"); }
 bbr_menu(){ calls+=("MUTATION:bbr");return 99; }
 network_probe(){ calls+=("NETWORK:probe");return 99; }
 service_menu(){ calls+=("MUTATION:service");return 99; }
@@ -41,4 +42,15 @@ done
 echo 'PASS unsupported systems are blocked'
 if manage_action ssh ubuntu >/dev/null;then exit 1;fi
 echo 'PASS SSH direct mutation args blocked'
-echo 'SCOPE TOTAL 19'
+calls=()
+action 19
+[[ "${calls[*]}" == open:uninstall ]] || exit 1
+echo 'PASS uninstall selected'
+calls=();MANAGE=0
+action 19 >/dev/null
+[[ ${#calls[@]} == 0 ]] || exit 1
+echo 'PASS dry-run uninstall does not execute'
+MANAGE=1
+if manage_action uninstall extra >/dev/null; then exit 1; fi
+echo 'PASS invalid uninstall arguments blocked'
+echo 'SCOPE TOTAL 22'

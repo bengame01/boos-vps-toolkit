@@ -4,8 +4,8 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 n=0
 pass(){ n=$((n+1)); printf 'PASS %02d %s\n' "$n" "$1"; }
 for f in toolkit-menu install.sh preview.sh tests/check.sh; do bash -n "$f"; pass "syntax $f"; done
-[[ "$(bash toolkit-menu --version)" == 1.0.3 ]]; pass 'version'
-for i in $(seq 1 18); do bash toolkit-menu "$i" >/dev/null; pass "menu $i read-only entry returns"; done
+[[ "$(bash toolkit-menu --version)" == 1.0.4 ]]; pass 'version'
+for i in $(seq 1 19); do bash toolkit-menu "$i" >/dev/null; pass "menu $i read-only entry returns"; done
 bash toolkit-menu | grep -q '16 已有 VPS'; pass 'non-interactive menu exits'
 if bash toolkit-menu '$(touch BAD)' >/dev/null 2>&1; then exit 1; fi
 [[ ! -e BAD ]]; pass 'invalid input rejected'
@@ -22,5 +22,6 @@ bash --noprofile --norc -ic 'alias boos="echo original"; if source ./preview.sh 
 if bash preview.sh >/dev/null;then exit 1;fi;pass "retired executable preview does not open menu"
 if bash toolkit-menu --installed ddns install </dev/null >/dev/null 2>&1;then exit 1;fi;pass 'unverified DDNS direct mutation blocked'
 if bash toolkit-menu --installed ssh ubuntu </dev/null >/dev/null 2>&1;then exit 1;fi;pass 'unverified SSH direct mutation blocked'
+if bash toolkit-menu --installed uninstall unexpected </dev/null >/dev/null 2>&1;then exit 1;fi;pass 'uninstall invalid arguments blocked'
 [[ "$(cat CHANNEL)" == main ]];pass 'stable channel'
 echo "TOTAL: $n checks passed"

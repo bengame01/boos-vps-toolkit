@@ -1,4 +1,4 @@
-# BOOS VPS Toolkit Extreme v1.0.3 — 正式核心版
+# BOOS VPS Toolkit Extreme v1.0.4 — 正式核心版
 
 ## SSH Root（01）
 獨立 BOOS SSH Root v1.0.0 已由用戶確認 AWS Lightsail Debian 13 登入成功。整合版採用不同、較保守的實作；實際 Oracle/AWS 整合測試仍未獨立完成，請先在測試機使用。
@@ -39,6 +39,10 @@ boos
 - 由已核實開發版遷移後，如需要返回原基底，退出 Toolkit 再以 root 執行 `python3 -B /opt/boos-vps-toolkit/lib/install-local.py --restore-base`；只交換校驗過的舊基底，保留正式樹於 pre-stable。此操作返回開發通道，不會回滾 Socat/DDNS/系統設定。
 - SHA256 manifest 並非獨立數碼簽章；信任 GitHub repo 權限及 HTTPS。管理操作只適用 root、互動終端及支援系統。
 
+## 解除安裝 Toolkit
+
+選擇 19，或者執行 `boos uninstall`，在 root 互動終端輸入數字 1 確認（0 取消）。先退出其他 Toolkit 選單。只移除已核實 Toolkit 入口，將整個 checkout（包括版本快取）移入 /opt/boos-vps-toolkit.removed-* 私人備份。不刪除原 Socat、DDNS、SSH 公鑰、回滾記錄、其他依賴或服務；不重啟。若 SSH 回滾交易仍待確認或入口被自行修改，拒絕解除安裝。原 Socat /usr/local/bin/boos 不變；重新登入以清除舊 shell function，若需要可重新使用正式安裝器安裝 Toolkit。
+
 ## 功能範圍（正式核心版）
 
 | 編號 | 功能 | 模式 |
@@ -50,5 +54,6 @@ boos
 | 07–12 | CFPilot、ANTI-CC、Tailscale、Cloudflare Tunnel、Komari、防火牆 | 唯讀 |
 | 13–14 | Toolkit 版本回滾、更新 | 管理 Toolkit 自身 |
 | 15–18 | 新機規劃、安全檢查、Node Encryption、Network Optimizer | 唯讀 |
+| 19 | 解除安裝 | 只移除 Toolkit，保留私人備份與原工具 |
 
 除 01、02、03 及 Toolkit 自身外，其他開發中模組的管理與變更操作不會由正式核心選單執行。未宣稱所有 VPS 實機驗收；不主動部署任何 VPS、不在啟動或升級時自動配置 SSH、DNS、防火牆、節點或網絡優化。

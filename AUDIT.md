@@ -77,3 +77,6 @@ Socat/DDNS 按需安裝確認更改為只接受大寫 YES。其他輸入、前�
 
 # v1.0.3 · 2027-01-02 · 永久 boos 入口
 根因：原安裝器在子 shell 建立 profile.d 登入 function，現有 SSH 不會自動重新載入。新增 /usr/local/sbin/boos 獨立 root executable（標準 root PATH），不佔用原 Socat /usr/local/bin/boos，不覆蓋未知同名指令或原 profile。原版 Socat 安裝器 check_launcher 會拒絕 PATH 上其他 boos；經核對固定來源 2dfef88a34974fce624efeb2bacbe5c36cf0e7ce，在 Toolkit 的 Socat 子程序中只移除已核實且安全的自家 shim 目錄，其他未知同名入口檢查維持。舊正式版重新執行安裝器，只核對 base 與原入口並補永久指令，不改配置或版本快取；由 boos 自動升級。已有 shell 自訂 alias/function、不同 PATH 或已快取其他 boos 時不能從子 shell 強制改寫，保留 boos-toolkit。181 項隔離測試（37+21+20+12+19+40+32），含同一個 shell 安裝前後命令發現及原始碼碰撞保護；未實機部署。
+
+# v1.0.4 · 2027-01-02 · 解除安裝 Toolkit
+按用戶要求增加 19 及 boos uninstall。僅已安裝 root 互動管理，1 確認／0 取消，不輸入 YES 或 INSTALL。檢查現有 checkout、Toolkit 入口、更新鎖及 SSH 回滾交易；pending 或未知 SSH 交易、修改過的必要入口均停止。以 /opt 下同檔案系統原子移動保留 root-only checkout 及 Git 快取，備份已核實入口後移除；失敗盡量復原且不覆蓋未知指令。保留原 Socat、DDNS、SSH 配置、備份、服務及 .pre-stable；不涉及 apt 或 service stop/restart。198 項隔離測試（39+21+20+12+22+52+32）；未主動部署或在實機解除安裝。
